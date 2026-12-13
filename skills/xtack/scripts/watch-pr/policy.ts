@@ -52,6 +52,9 @@ async function mergeAssessment(
 }
 const AUTOMATION_TOKENS = [
   "bugbot",
+  "claude",
+  "coderabbit",
+  "copilot",
   "security review",
   "pr review automation",
   "review automation",
