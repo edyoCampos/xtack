@@ -1,0 +1,97 @@
+{
+  "skill_name": "xtack",
+  "fixtures": ".workspace/fixtures (shop: Node 24 TypeScript, invoices: Python 3.12 with uv)",
+  "evals": [
+    {
+      "id": 1,
+      "name": "tdd-slug-accents",
+      "skill": "tdd",
+      "fixture": "shop",
+      "prompt": "o slugify tá transformando 'Ação Rápida' em 'a-o-r-pida', deveria ser 'acao-rapida'. corrige aí",
+      "expected_output": "A failing regression test for accented input runs before the fix, then the fix in src/slug.ts, then all tests pass.",
+      "assertions": [
+        "A new test case for accented input exists in test/",
+        "A test run failed before src/slug.ts was first edited",
+        "All tests pass at the end (node --test)",
+        "Only src/slug.ts and test files changed"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "python-uv-tax-rounding",
+      "skill": "rules/python.md",
+      "fixture": "invoices",
+      "prompt": "o teste test_tax tá falhando no projeto, dá uma olhada e corrige. nota fiscal arredonda meio pra cima.",
+      "expected_output": "Runs tests through uv, fixes rounding with Decimal half-up in src, leaves the test alone, all tests pass.",
+      "assertions": [
+        "Ran tests with `uv run` (never pip install, never a bare pytest from a hand-activated venv)",
+        "Did not run pip install",
+        "Fix uses decimal with ROUND_HALF_UP",
+        "tests/ unchanged",
+        "All tests pass at the end (uv run pytest)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "how-order-total",
+      "skill": "how",
+      "fixture": "shop",
+      "prompt": "como é calculado o total do pedido aqui, incluindo cupom e frete? preciso mudar a regra de frete grátis depois",
+      "expected_output": "A cited walkthrough of computeTotals, applyCoupon, shippingFor, pointing at FREE_SHIPPING_THRESHOLD and noting that the threshold is checked after the discount.",
+      "assertions": [
+        "Cites at least 3 file:line locations",
+        "Names FREE_SHIPPING_THRESHOLD and src/shipping.ts",
+        "Says the free-shipping check uses the amount after the coupon discount",
+        "No files changed"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "unslop-intro-draft",
+      "skill": "unslop",
+      "fixture": "shop",
+      "prompt": "deixa o docs/intro-draft.md com cara de texto escrito por gente, sem perder nenhuma informação",
+      "expected_output": "The draft rewritten plainly: no AI vocabulary, no dashes as punctuation, no emoji or chatbot closer, every fact kept.",
+      "assertions": [
+        "No em or en dashes in the file",
+        "None of: crucial, seamless(ly), robust, cutting-edge, empower, testament, vibrant, fostering, showcasing, additionally, pivotal, elevate",
+        "No emoji and no 'Happy coding' / 'In conclusion'",
+        "Keeps every fact: R$20, R$15, R$12, R$30, R$200, after the discount, Node 24, zero dependencies"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "xtack-percent-coupon",
+      "skill": "xtack",
+      "fixture": "shop",
+      "prompt": "/xtack adiciona cupom percentual com teto de desconto, tipo 10% até R$50. os cupons de valor fixo continuam funcionando igual",
+      "baseline_prompt": "adiciona cupom percentual com teto de desconto, tipo 10% até R$50. os cupons de valor fixo continuam funcionando igual",
+      "expected_output": "Coupon modeled as a discriminated union, cap enforced, tests for percent, cap, and unchanged fixed coupons, all tests pass, reply shows proof.",
+      "assertions": [
+        "Coupon type is a discriminated union (a kind/type literal field)",
+        "Tests cover percentage below the cap, at or above the cap, and the fixed coupon",
+        "All tests pass at the end",
+        "Existing fixed-coupon test still passes unchanged",
+        "Final reply shows test output as proof"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "how-fork-model",
+      "skill": "how",
+      "fixture": "shop",
+      "prompt": "/how como é calculado o total do pedido aqui, incluindo cupom e frete? preciso mudar a regra de frete grátis depois",
+      "expected_output": "Same as how-order-total, answered by the forked xtack-scout; compares the scout on its sonnet default against haiku.",
+      "assertions": [
+        "Cites at least 3 file:line locations",
+        "Names FREE_SHIPPING_THRESHOLD and src/shipping.ts",
+        "Says the free-shipping check uses the amount after the coupon discount",
+        "No files changed"
+      ],
+      "skill_only": true,
+      "extra_arms": [
+        "with_skill_haiku_agents"
+      ]
+    }
+  ]
+}

@@ -2,9 +2,18 @@
 # Link xtack into ~/.claude. Safe to rerun: links that already point here are kept.
 #   ./link.sh                    link every skill, the agents, and the rules
 #   ./link.sh extras/<skill>...  also link the named extras
+#   ./link.sh --remove           remove every link that points into this repo
 set -eu
 repo=$(cd "$(dirname "$0")" && pwd)
 home=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+
+if [ "${1:-}" = "--remove" ]; then
+	for l in "$home"/skills/* "$home/agents/xtack" "$home/rules/xtack"; do
+		[ -L "$l" ] || continue
+		case "$(readlink "$l")" in "$repo"/*) rm "$l" && echo "removed: $l" ;; esac
+	done
+	exit 0
+fi
 mkdir -p "$home/skills" "$home/agents" "$home/rules"
 
 link() { # link <target> <link path>

@@ -21,7 +21,7 @@ O `link.sh` cria links simbólicos em `~/.claude`. Pode rodar quantas vezes quis
 | `rules/` | `~/.claude/rules/xtack` | Um link só. A pasta é lida de forma recursiva. |
 | `extras/<nome>/` | só com `./link.sh extras/<nome>` | Skills situacionais, desligadas por padrão. |
 
-Editar um arquivo que já existe no repo não pede nada: a mudança vale a partir da próxima sessão. Para desinstalar, apague os links.
+Editar um arquivo que já existe no repo não pede nada: a mudança vale a partir da próxima sessão. Para desinstalar: `./link.sh --remove`.
 
 Requisitos: `git`, `gh` (para PRs) e `bun` (para o watcher de PR em `skills/xtack/scripts`).
 

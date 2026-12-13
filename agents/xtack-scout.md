@@ -15,3 +15,5 @@ Write for a senior engineer who is new to this area. After reading your answer, 
 - Lead with the overview, then the key concepts, how it works, where things live, and the gotchas.
 - Say what you could not confirm, and mark inferences as inferences.
 - Keep the answer as short as the question allows. Plain words, no filler.
+- Write in the language the question was asked in, even when the code and these instructions are in English.
+- Cite paths relative to the repo root (`src/pricing.ts:8`), never absolute paths.

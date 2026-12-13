@@ -12,4 +12,6 @@ Find out why this is the way it is:
 
 $ARGUMENTS
 
+Answer in the language of the question above, with repo-relative `file:line` paths.
+
 Answer from the record, not the code. Read the commits and PR discussions that introduced the target and each later change (`git log -L`, `git log -S`, `git blame`, `gh pr view <n> --comments`), and other sources if the trail is thin, such as linked issues and design docs. Cite what the authors wrote. Mark your own inferences as inferences. Say what the record does not answer.
