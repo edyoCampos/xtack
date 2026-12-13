@@ -346,7 +346,7 @@ describe("review thread pagination", () => {
   });
 
   it("counts review-bot passes across every page", async () => {
-    const bugbot = (id: string, runId: string) => ({
+    const botThread = (id: string, runId: string) => ({
       id,
       firstComment: {
         authorLogin: "bugbot",
@@ -360,8 +360,8 @@ describe("review thread pagination", () => {
     });
     const reader = fakeReader({
       threadPages: [
-        { threads: [bugbot("one", "run-1")], endCursor: "next" },
-        { threads: [bugbot("two", "run-2")], endCursor: null },
+        { threads: [botThread("one", "run-1")], endCursor: "next" },
+        { threads: [botThread("two", "run-2")], endCursor: null },
       ],
     });
     const threads = await resolveReviewThreads(reader, context);
