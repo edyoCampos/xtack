@@ -1,21 +1,17 @@
 ---
 name: how
-description: "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation."
-disable-model-invocation: true
+description: Explain how code works by tracing it in a forked read-only agent. Use for "how does X work", code walkthroughs before changing something, and placement or ownership questions ("where should this live", "which module owns this", "is this the right layer"). Returns a cited mental model of the subsystem. For why it was built that way, use why.
+argument-hint: "[question about the code]"
+context: fork
+agent: xtack-scout
 ---
 
 # How
 
-Explore the codebase to answer "how does X work?" questions.
+Answer this question about the codebase in the current working directory:
 
-If the scope is ambiguous, state your interpretation and explore. The user can redirect.
+$ARGUMENTS
 
-## 1. Explain
+If the question is empty, explain the subsystem the conversation is about. If the scope is ambiguous, state your interpretation in the first line and explore that.
 
-Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass. Give it the user's question and this brief:
-
-> You are writing an architectural explanation for a senior engineer. Explore the codebase and write an explanation that a senior engineer unfamiliar with this area could read and walk away with a solid mental model. They should understand the architecture well enough to start working in it confidently. You have read-only access to the codebase.
-
-## 2. Present
-
-Present the subagent's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it.
+Write an architectural explanation for a senior engineer who is new to this area. After reading it, they should have a mental model good enough to start working in the code with confidence. Structure it as Overview, Key concepts, How it works, Where things live, and Gotchas, and drop a section that would be empty. Cite `file:line` for every claim about behavior. Mark inferences as inferences.

@@ -14,4 +14,4 @@ Keep a finding only if it will still hold in six months, would change what a fut
 
 Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, and wait for approval before editing any skill.
 
-Never edit a skill under `plugins/cache/`. Before approval, show its destination, `.cursor/skills/<skill>/` or `~/.cursor/skills/<skill>/`. After approval, copy the skill folder there and edit the copy. Never open a PR or push.
+Before approval, show each edit's destination. An xtack skill is a link into the xtack repo: resolve it with `readlink -f ~/.claude/skills/<skill>`, edit the file there, and commit in that repo. A project skill lives in the repo's `.claude/skills/<skill>/`. Never edit a skill under `~/.claude/plugins/`. To change a plugin skill, copy its folder to `~/.claude/skills/<skill>/` and edit the copy. A durable fact about one project that is not a skill rule belongs in that project's `CLAUDE.md` or in auto memory, not in a skill. Never open a PR or push.

@@ -1,10 +1,6 @@
----
-name: principle-outcome-oriented-execution
-description: "Apply during planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture; don't preserve smooth intermediate states with throwaway compatibility code."
-disable-model-invocation: true
----
-
 # Outcome-Oriented Execution
+
+_When:_ Apply during planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture; don't preserve smooth intermediate states with throwaway compatibility code.
 
 Optimize for the intended, verifiable end state rather than preserving smooth intermediate states.
 

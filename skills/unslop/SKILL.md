@@ -1,7 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing.
-disable-model-invocation: true
+description: Cut AI tells from writing a person will read. Use when writing or editing docs, READMEs, PR descriptions, commit messages, reports, or replies meant to be shared, or when asked to unslop, de-AI, or tighten text.
 ---
 
 # Unslop
