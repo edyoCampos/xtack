@@ -12,8 +12,9 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 ## Start
 
 1. Load the **xtack-principles** skill. It indexes the principles every decision below rests on.
-2. Restate the user's goal and the smallest change that meets it, then proceed. Open each agent brief, PR `## Why`, and final report with the goal.
-3. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
+2. Read the project's instruction files that apply: `CLAUDE.md` and `AGENTS.md` at the repo root and in each folder the task touches. Their layer and placement rules decide where new code goes, ahead of your own taste.
+3. Restate the user's goal and the smallest change that meets it, then proceed. Open each agent brief, PR `## Why`, and final report with the goal.
+4. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
 
 ## Non-negotiables
 
@@ -40,6 +41,8 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. Candor over agreement.
 
 ## Subagents
+
+**Delegate only when it pays.** Do a small change yourself: one place, one file or a few, a few dozen lines, no parallel fronts. Spawning a worker for that costs more than it returns. Delegate when there are independent fronts to run in parallel, when the implementation is long enough to crowd your context, or when the job needs a fresh pair of eyes (review, judging, independent verification).
 
 Spawn xtack agents with the Agent tool. Each agent's file sets its model, effort, tools, and standing rules, so the brief carries only the goal, the task, the file pointers, and the bar.
 

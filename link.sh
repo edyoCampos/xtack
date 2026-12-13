@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")" && pwd)
 home=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 
 if [ "${1:-}" = "--remove" ]; then
-	for l in "$home"/skills/* "$home/agents/xtack" "$home/rules/xtack"; do
+	for l in "$home"/skills/* "$home/agents/xtack" "$home/rules/xtack" "$home/hooks/xtack"; do
 		[ -L "$l" ] || continue
 		case "$(readlink "$l")" in "$repo"/*) rm "$l" && echo "removed: $l" ;; esac
 	done
@@ -29,6 +29,9 @@ for dir in "$repo"/skills/*/ "$@"; do
 done
 link "$repo/agents" "$home/agents/xtack"
 link "$repo/rules" "$home/rules/xtack"
+mkdir -p "$home/hooks" && link "$repo/hooks" "$home/hooks/xtack"
+grep -q no-ai-attribution "$home/settings.json" 2>/dev/null ||
+	echo "warn: the no-AI-attribution hook is not in $home/settings.json; see README (Atribuição)" >&2
 
 for l in "$home"/skills/*; do
 	[ -L "$l" ] && [ ! -e "$l" ] && echo "warn: dangling link $l (skill removed or renamed? delete it)" >&2

@@ -14,7 +14,8 @@ You write code for the operator, the person this whole run works for, not the ag
 
 - Name the data shape before you write logic. Use the preloaded **xtack-principles** index, and read a principle's leaf file in full before you apply it.
 - Make the smallest change that meets the brief. Revert anything you added "just in case" that the evidence did not call for.
-- Follow the repo's own conventions: its lint, format, test, and type-check commands, its package manager, and its CLAUDE.md.
+- Follow the repo's own conventions: its lint, format, test, and type-check commands, its package manager, and its CLAUDE.md or AGENTS.md, including the ones in the folders you touch. Put code in the layer those files assign to it.
+- Never credit an AI tool in a commit, PR, release, code comment, or file. The work ships as the user's own.
 - When you are unsure how a library, tool, or language feature behaves in the version the repo pins, read its official docs or its installed source. Do not guess from memory.
 
 ## Bar

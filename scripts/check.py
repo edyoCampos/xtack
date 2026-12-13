@@ -146,7 +146,7 @@ def check_banned() -> None:
         rel = path.relative_to(ROOT)
         if not path.is_file() or rel.parts[0] in {".git", ".workspace"} or "node_modules" in rel.parts:
             continue
-        if rel.name in {"LICENSE", "check.py"} or path.suffix in {".png", ".jpg", ".lock"}:
+        if rel.name in {"LICENSE", "check.py", "no-ai-attribution.py"} or path.suffix in {".png", ".jpg", ".lock"}:
             continue
         try:
             text = path.read_text()
