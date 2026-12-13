@@ -2,7 +2,7 @@
 
 Minha factory pessoal de engenharia para o Claude Code: skills, agents e rules que fazem o Claude trabalhar com rigor no dia a dia. Isso quer dizer escrever menos código, mas melhor, e provar que funciona antes de dizer "pronto".
 
-Este projeto é derivado do [pstack](https://github.com/cursor/plugins/tree/main/pstack) (MIT). Foi portado para os recursos nativos do Claude Code e adaptado ao meu uso. O aviso de copyright original continua em `LICENSE`.
+Este projeto é derivado de um projeto de terceiros licenciado sob MIT e foi portado para os recursos nativos do Claude Code. O aviso de copyright original continua em `LICENSE`, como a licença exige.
 
 ## Instalação
 
