@@ -31,26 +31,26 @@ Requisitos: `git`, `gh` (para PRs) e `bun` (para o watcher de PR em `skills/xtac
 O ponto de entrada é o `/xtack <tarefa>`. Ele escolhe um playbook (bug fix, feature, refactor, perf, investigação, protótipo, PR, babysit, shipping…), faz o trabalho sozinho ou delega aos agents e prova o resultado.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#f8fafc", "primaryTextColor": "#0f172a", "primaryBorderColor": "#334155", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TD
   user(("Você")) -->|"/xtack tarefa"| start["Lê os princípios e o AGENTS.md / CLAUDE.md do projeto"]
   start --> playbook["Escolhe o playbook"]
   playbook --> diag["Lê o código e diagnostica"]
-  diag --> stop1{{"Parada 1: plano"}}
-  stop1 -->|"corrige ou pede /interrogate, /arena…"| diag
+  diag --> stop1{{"Parada 1: plano<br/>você aprova, corrige ou pede /interrogate, /arena…"}}
   stop1 -->|"segue"| work["Implementa: sozinho ou com o xtack-worker"]
   work --> prove["Prova: testes, comando, app"]
   prove --> tidy["simplify e revisão dos comentários"]
-  tidy --> stop2{{"Parada 2: envio"}}
-  stop2 -->|"ajusta ou pede /no-comments"| work
+  tidy --> stop2{{"Parada 2: envio<br/>você aprova, ajusta ou pede /no-comments"}}
   stop2 -->|"pode enviar"| pr["Push e PR aberto"]
-  pr -->|"você revisa e mescla"| user
-  work -.->|"banco, contêiner, arquivo fora do repo"| stop3{{"Parada 3: fora da branch"}}
-  stop3 -.->|"ok para aquela ação"| work
+  pr --> done(("Você revisa e mescla"))
+  work -.->|"banco, contêiner, arquivo fora do repo"| stop3{{"Parada 3: fora da branch<br/>pede o seu ok para aquela ação"}}
   hooks["Hooks: barram rebase, force, merge de PR e atribuição de IA"] -.-> work
   hooks -.-> pr
 
   classDef stop fill:#fef3c7,stroke:#d97706,color:#78350f
+  classDef person fill:#e0e7ff,stroke:#4f46e5,color:#312e81
   class stop1,stop2,stop3 stop
+  class user,done person
 ```
 
 Ele para em três pontos para você conferir:
