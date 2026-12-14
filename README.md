@@ -7,7 +7,7 @@ Este projeto é derivado de um projeto de terceiros licenciado sob MIT e foi por
 ## Instalação
 
 ```bash
-git clone <este repo> ~/Projects/xtack
+git clone https://github.com/edyoCampos/xtack.git ~/Projects/xtack
 cd ~/Projects/xtack
 ./link.sh
 ```
