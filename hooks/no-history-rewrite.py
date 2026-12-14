@@ -7,6 +7,7 @@ and each git or gh call is judged by its real subcommand and flags, so text that
 only mentions a forbidden word (a commit message, a grep pattern) passes.
 """
 import json
+import os
 import re
 import shlex
 import sys
@@ -97,11 +98,12 @@ def main() -> int:
         name = words[0].rsplit("/", 1)[-1]
         reason = git_reason(words[1:]) if name == "git" else gh_reason(words[1:]) if name == "gh" else None
         if reason:
+            config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
             print(
                 f"Blocked: {reason}. The user's git rules are merge-only: never rewrite history "
                 "(rebase, reset --hard, amend, force-push, branch -D) and never merge a PR; the reviewer "
                 "merges. Update a branch with `git merge --no-ff origin/<base>` and a plain push "
-                "(see the update-branch skill). Back out of a merge with `git merge --abort`.",
+                f"(read {config}/skills/update-branch/SKILL.md; the skill is manual). Back out of a merge with `git merge --abort`.",
                 file=sys.stderr,
             )
             return 2
