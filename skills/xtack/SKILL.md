@@ -7,7 +7,7 @@ argument-hint: "[task]"
 
 # xtack
 
-Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live beside it at `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`. When a step says to run a skill whose name is in **bold**, invoke it with the Skill tool if it is model-invocable, otherwise read its `SKILL.md` and follow it. In a `SKILL.md` you read this way, `${CLAUDE_SKILL_DIR}` is not substituted: it means that skill's own folder.
+Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live beside it at `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`. When a step or playbook names a skill to run, in **bold** or in backticks, invoke it with the Skill tool if it is model-invocable, otherwise read its `SKILL.md` and follow it. In a `SKILL.md` you read this way, the CLAUDE_SKILL_DIR variable is not substituted: it means that skill's own folder.
 
 ## Start
 
@@ -45,7 +45,7 @@ Three stops where the operator steers. At each one, show what you are about to d
 - each decision taken, with the alternative you rejected;
 - what stays unproven;
 - every action that would change state outside the branch (see stop 3);
-- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If no playbook fit and you routed to **figure-it-out**, say so here and show its phase list as the plan.
+- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If you routed to **figure-it-out**, say so here and show its phase list as the plan.
 
 Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase plan skip this stop, because their reply is already the stop.
 
