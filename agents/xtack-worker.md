@@ -1,8 +1,8 @@
 ---
 name: xtack-worker
 description: Code-writing delegate for /xtack runs. Implements one scoped feature, bug fix, refactor, or perf change, proves it on the real artifact, and reports the evidence. Use when an xtack playbook hands off implementation.
-model: opus
-effort: high
+model: sonnet
+effort: medium
 skills:
   - xtack-principles
 color: blue

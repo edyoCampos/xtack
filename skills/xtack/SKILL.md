@@ -48,16 +48,18 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 
 Spawn xtack agents with the Agent tool. Each agent's file sets its model, effort, tools, and standing rules, so the brief carries only the goal, the task, the file pointers, and the bar.
 
+**Placement in a brief.** Fix the file or layer in a worker's brief only after you have read the layer rules yourself (`CLAUDE.md`, `AGENTS.md` in the folders it touches). If you have not read them, leave placement to the worker, who reads them.
+
 | Job | `subagent_type` | Defaults |
 | --- | --- | --- |
-| Write code: feature, bug fix, refactor, perf, hillclimb attempt | `xtack-worker` | opus, high |
+| Write code: feature, bug fix, refactor, perf, hillclimb attempt | `xtack-worker` | sonnet, medium |
 | Mechanical edits, verification lanes, swarm slices | `xtack-mechanic` | sonnet, medium |
 | Read-only tracing and explanation | `xtack-scout` | sonnet, medium |
 | Bulk reading: transcripts, logs, traces | `xtack-skim` | haiku, low |
 | Adversarial review, blind judging, independent verification | `xtack-reviewer` | opus, high |
 | Comment audit | `comment-sicko` | sonnet, medium |
 
-**Match effort to the job.** Pass the Agent tool's `effort` parameter to move one step up (`xhigh`) for the hardest or subtlest work, or one or two steps down for routine work. Never pass `max` unless the user asks. Pass `model` only where a skill asks for it, such as a panel seat.
+**Match effort to the job.** Pass the Agent tool's `effort` parameter to move one step up (`xhigh`) for the hardest or subtlest work, or one or two steps down for routine work. Never pass `max` unless the user asks. Pass `model` only where a skill asks for it, such as a panel seat, or `model: opus` to an `xtack-worker` whose task is hard: subtle logic, a wide refactor, or a bug that already resisted one fix. You plan and review; the worker writes.
 
 **Parallel writers get their own worktree.** Pass `isolation: "worktree"` to any agent that writes while another agent writes, per the **separate-before-serializing-shared-state** principle.
 
