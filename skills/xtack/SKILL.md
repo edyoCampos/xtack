@@ -19,6 +19,7 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 ## Non-negotiables
 
 - Name each principle that shaped a decision and the choice it changed. Cite only principles whose leaf file you read this session.
+- Every case the ticket or the user names explicitly gets handled and tested, even when today's callers cannot reach it. A stated requirement is not an impossible state.
 - A fork you could settle by running something: prototype it per `playbooks/prototype.md` instead of asking.
 - Code: name the data shape first. Across a function boundary: **architect**. Fan-out: **swarm**. Bakeoff: **arena**. Contested design: **interrogate**.
 - Prose, your reply included: **unslop**. Docs, PR descriptions, commit messages: **technical-writing**.
