@@ -45,7 +45,7 @@ Three stops where the operator steers. At each one, show what you are about to d
 - each decision taken, with the alternative you rejected;
 - what stays unproven;
 - every action that would change state outside the branch (see stop 3);
-- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear, **figure-it-out** when the task outgrows the playbook (cross-cutting, many independent units, or meant to run unattended).
+- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If no playbook fit and you routed to **figure-it-out**, say so here and show its phase list as the plan.
 
 Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase plan skip this stop, because their reply is already the stop.
 
