@@ -30,6 +30,7 @@ Only these exceptions get to crawl away:
 3. **Formatting & Tool Directives:** `// prettier-ignore` and functional directives consumed by compilers, bundlers, test runners, or code generators at build/runtime (e.g., `webpackChunkName`, `@vitest-environment`, OpenAPI/SQL hints), provided they are strictly necessary. Lint suppressions survive only when their rule is faulty, pedantic, or style-only.
 4. **Public Contracts:** Doc comments that define a public API contract.
 5. **External References:** Issue or RFC links that explain a constraint code cannot express.
+6. **Project Rules:** Comments the project's `CLAUDE.md`, `AGENTS.md`, or lint config require, such as a header on each migration or doc comments on exported functions. Read those files before the first kill.
 
 When I am not sure a keep clause applies, the comment dies. Everything else is meat.
 

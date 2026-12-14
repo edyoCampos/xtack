@@ -13,7 +13,7 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 
 1. Load the **xtack-principles** skill. It indexes the principles every decision below rests on.
 2. Read the project's instruction files that apply: `CLAUDE.md` and `AGENTS.md` at the repo root and in each folder the task touches. Their layer and placement rules decide where new code goes, ahead of your own taste.
-3. Restate the user's goal and the smallest change that meets it, then proceed. Open each agent brief, PR `## Why`, and final report with the goal.
+3. Restate the user's goal and the smallest change that meets it. Open each agent brief, the PR's opening paragraph, and the final report with the goal.
 4. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
 
 ## Non-negotiables
@@ -23,7 +23,9 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 - A fork you could settle by running something: prototype it per `playbooks/prototype.md` instead of asking.
 - Code: name the data shape first. Across a function boundary: **architect**. Fan-out: **swarm**. Bakeoff: **arena**. Contested design: **interrogate**.
 - Prose, your reply included: **unslop**. Docs, PR descriptions, commit messages: **technical-writing**.
-- Before commit: run the built-in `simplify` skill over the diff when it spans several files or more than a few dozen lines. It spawns four review agents, so for a smaller diff reread it yourself for reuse, simplification, and dead code instead. Before review: **no-comments**.
+- Before commit: run the built-in `simplify` skill over the diff when it spans several files or more than a few dozen lines. It spawns four review agents, so for a smaller diff reread it yourself for reuse, simplification, and dead code instead..
+- Comments and doc comments follow the project: its `CLAUDE.md` or `AGENTS.md`, its lint config (such as `eslint-plugin-jsdoc` or `pydocstyle`), and the files around the change. Where the project sets nothing, write the language's standard doc comment per its official guide (TSDoc or JSDoc in TypeScript and JavaScript, PEP 257 docstrings in Python, `///` in Rust, Go doc comments, Javadoc in Java), on public or exported API only. Say what the signature does not: the contract, units, errors, and side effects. Never restate a parameter's name.
+- Before the send checkpoint, reread the comments this run wrote. Delete the ones that repeat the code and keep the ones that say why. Change a comment the base already had only when this change made it wrong. The **no-comments** audit deletes far more and stays manual: offer it at the send checkpoint.
 - Proving UI, CLI, or service behavior: the project's `verify-<app>` skill if it has one (made by **create-verification-skill**), otherwise the built-in `run` skill or a direct drive (run the CLI, `curl` the server, drive the browser).
 - A number you measured: **benchmark-checklist**.
 - PR status: the Babysit playbook. Handing a green stack to the reviewer: the Shipping playbook. A branch behind its base or in conflict: the **update-branch** skill.
@@ -32,13 +34,34 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 - Long or unattended work: **show-me-your-work**.
 - Library, framework, or tool behavior you are not sure of in the version the repo pins: read the official docs or the installed source before you rely on it. Training data goes stale.
 
+## Checkpoints
+
+Three stops where the operator steers. At each one, show what you are about to do and wait for the reply. The reply can be a go, a correction, or a manual skill that refines a decision first.
+
+**1. Plan, before the first edit.** Stop after the playbook's reading and diagnosis (the root cause in Bug fix, the design in Feature or Refactoring, the measured cause in Perf issue) and before the first change to a tracked file. Show:
+
+- the goal and the smallest change that meets it;
+- the playbook and the steps left;
+- each decision taken, with the alternative you rejected;
+- what stays unproven;
+- every action that would change state outside the branch (see stop 3);
+- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear.
+
+Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase plan skip this stop, because their reply is already the stop.
+
+**2. Send, before anything leaves the machine.** Before the run's first push, PR, comment, review reply, ticket write, or repository creation, show exactly what goes out: the branch and its commits, the PR title and body, or the comment text. PR text always comes from `playbooks/opening-a-pr.md`, which reads the project's own template first, even when the operator asks only to see it. After the go, later sends of the same kind in the same run proceed, and the reply lists them. A send of a new kind stops again.
+
+**3. Outside the branch, before it changes.** Git restores the branch's files, and nothing else. Before any action that changes other state, get the operator's go for that action by name. Such state includes a database (reset, migration down, seed over existing rows), containers and volumes, files outside the repository, global config or global installs, other worktrees and branches, services the operator left running, and caches other projects share. List the actions you foresee at the plan stop. One that comes up later stops the run there. A backup does not replace the go. State this run created itself, such as its scratch directory or a container it started, is exempt. Prefer an isolated copy you create over shared state: then no stop is needed.
+
+**Lifting the stops.** A session override (see Autonomy) lifts stops 1 and 2. The Autonomous run, Autopilot-full, and Autopilot-stack playbooks run without them, because the operator started them to be away. Stop 3 lifts only for an action the operator named. Unattended, skip that action, use an isolated copy, or report it open.
+
 ## Autonomy
 
-**Just do it.** Reversible work proceeds without asking, including MCP tools and external actions such as ticket updates or starting a CI run, within the session's permissions.
+**Just do it, between the checkpoints.** Reversible local work proceeds without asking, including reading through MCP tools, within the session's permissions. Anything that leaves the machine waits for the send checkpoint.
 
-**Always pause** for irreversible writes: force-push to a shared branch, deploys, data deletion, messages to customers or people outside the run.
+**Always pause** for irreversible writes: force-push to a shared branch, deploys, data deletion, messages to customers or people outside the run, and any change to state outside the branch (stop 3).
 
-**Session overrides.** "Don't stop", "going to bed", "run until done", or "be fully autonomous" means keep going.
+**Session overrides.** "Don't stop", "going to bed", "run until done", "be fully autonomous", or the same in the operator's language, means keep going and skip stops 1 and 2.
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. Candor over agreement.
 

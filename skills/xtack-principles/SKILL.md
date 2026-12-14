@@ -41,7 +41,7 @@ Each entry says when the principle applies. Before you apply one, read its leaf 
 ## Delegation
 
 - **Guard the Context Window** (`guard-the-context-window`). Large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents and keep summaries in the main thread.
-- **Never Block on the Human** (`never-block-on-the-human`). Tempted to ask "should I do X?" on reversible work. Proceed, show the result, let the human course-correct.
+- **Never Block on the Human** (`never-block-on-the-human`). Tempted to ask "should I do X?" on reversible work between the /xtack checkpoints. Proceed, show the result, let the human course-correct.
 
 ## Meta
 

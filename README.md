@@ -30,6 +30,14 @@ Requisitos: `git`, `gh` (para PRs) e `bun` (para o watcher de PR em `skills/xtac
 
 O ponto de entrada é o `/xtack <tarefa>`. Ele escolhe um playbook (bug fix, feature, refactor, perf, investigação, protótipo, PR, babysit, shipping…), delega aos agents e prova o resultado.
 
+Ele para em três pontos para você conferir:
+
+1. **Plano:** antes da primeira edição, mostra o objetivo, as decisões, o que ficou sem prova e quais comandos manuais refinariam a decisão mais incerta. Você responde "segue", corrige o plano ou pede um desses comandos, como `/interrogate` ou `/arena`.
+2. **Envio:** antes do primeiro push, PR, comentário ou escrita em ticket, mostra exatamente o que vai sair da máquina. O texto do PR segue o modelo do projeto, quando ele tem um.
+3. **Fora da branch:** antes de mudar algo que o git não desfaz (banco de dados, contêiner, volume, arquivo fora do repositório, configuração global), pede o seu ok para aquela ação. Backup não substitui o ok.
+
+"Vou dormir" ou "não para" desligam as paradas 1 e 2. A parada 3 só cai para uma ação que você nomeou. Os playbooks Autonomous run e Autopilot rodam sem as paradas 1 e 2.
+
 ```text
 /xtack o checkout cobra frete em pedido acima de R$200. repro primeiro, depois corrige e prova.
 /xtack adiciona cupom percentual com teto. o comportamento atual dos cupons fixos não muda.

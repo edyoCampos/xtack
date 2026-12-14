@@ -26,7 +26,7 @@ Swap in the real paths, skills, and done checks. Informal wording works.
 ## Design and plan
 
 - `/xtack prototype a few options for <feature>. take screenshots or videos for me to compare.`
-- `/xtack we need <feature>. /architect it first, and answer open questions with prototypes. let me review before proceeding.`
+- `/xtack we need <feature>. /architect it first, and answer open questions with prototypes.`
 - `/xtack write a tutorial for how i would use <new package> first. then /teach me why it beats the current one.`
 - `ask /arena for a second opinion on this thread and our approach.`
 - `/xtack turn this design into a plan. small verifiable PRs, each with its own verification steps.`
