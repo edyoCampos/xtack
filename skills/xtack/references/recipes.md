@@ -40,7 +40,8 @@ Swap in the real paths, skills, and done checks. Informal wording works.
 - `/swarm check every package under <dir> against its check script. one worker per package. one report.`
 - `/xtack open the pr. small ordered commits, evidence in the description.`
 - `/xtack babysit this pr. get it green.` For status only: `/xtack check on pr <number>. anything outstanding?`
-- `/xtack land the stack.`
+- `/xtack ship the stack.` Verifies each PR and hands it to review. The reviewer merges.
+- `/update-branch` brings the base into the current branch, merge-only.
 
 ## Away and back
 
@@ -48,6 +49,6 @@ Swap in the real paths, skills, and done checks. Informal wording works.
 - `/show-me-your-work catch me up on what you did last night.` Read its Attention section first.
 - `/ketchup` catches you up on this chat since your last message and lists every call that waits on you.
 - `/xtack full autopilot on this queue. each item is independent.`
-- `/xtack autopilot these changes, but don't merge. i'll land them.`
+- `/xtack autopilot these changes as a stack.`
 - `/reflect capture what we learned so the next run doesn't repeat it.` Approve only edits that change a future decision.
 - `/bro` restates the last reply in plain words.

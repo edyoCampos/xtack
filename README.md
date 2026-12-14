@@ -19,6 +19,7 @@ O `link.sh` cria links simbólicos em `~/.claude`. Pode rodar quantas vezes quis
 | `skills/<nome>/` | `~/.claude/skills/<nome>` | Um link por skill. Rode de novo ao criar uma skill nova. |
 | `agents/` | `~/.claude/agents/xtack` | Um link só. A pasta é lida de forma recursiva. |
 | `rules/` | `~/.claude/rules/xtack` | Um link só. A pasta é lida de forma recursiva. |
+| `hooks/` | `~/.claude/hooks/xtack` | Um link só. O registro dos hooks fica no `settings.json` (ver Hooks). |
 | `extras/<nome>/` | só com `./link.sh extras/<nome>` | Skills situacionais, desligadas por padrão. |
 
 Editar um arquivo que já existe no repo não pede nada: a mudança vale a partir da próxima sessão. Para desinstalar: `./link.sh --remove`.
@@ -69,6 +70,7 @@ O Claude chama estas skills quando o assunto aparece, sem você digitar nada:
 | `/reflect` | Transformar lições da sessão em edições de skills |
 | `/sharpen`, `/reframe`, `/bro`, `/in-your-own-words` | Afiar ou esclarecer o pedido e a resposta |
 | `/create-verification-skill`, `/maintain-verification-skill` | Criar e manter uma skill `verify-<app>` por projeto |
+| `/update-branch` | Trazer a base para dentro da branch, só com merge, e dar push só na branch |
 | `/correct`, `/no-prose` | Tornar erros recorrentes impossíveis com tipos, lints e testes |
 | `/automate-me` | Gerar uma skill `-mode` com o seu jeito de trabalhar |
 
@@ -91,12 +93,43 @@ Os princípios (`xtack-principles`) são pré-carregados quando o agent roda com
 
 | Rule | Carrega quando |
 | --- | --- |
+| `git.md` | Toda sessão. Só merge, sem reescrever histórico, sem mesclar PR. |
 | `xtack-core.md` | Toda sessão. São só hábitos universais: verificar antes de dizer pronto, menor mudança, causa raiz, consultar docs oficiais. |
 | `typescript.md` | Ao ler ou editar `.ts`, `.tsx`, `.mts`, `.cts` |
 | `node.md` | Ao ler ou editar arquivos JS/TS e `package.json` |
 | `python.md` | Ao ler ou editar `.py`, `pyproject.toml`, `uv.lock` (fluxo com uv) |
 
 Cada rule de linguagem termina com links das documentações oficiais. Assim o Claude consulta a fonte atual em vez de confiar em conhecimento de treino desatualizado.
+
+## Hooks: atribuição e git
+
+Dois hooks rodam antes de cada comando e bloqueiam o que suas regras proíbem, em qualquer projeto.
+
+**Sem atribuição de IA.** Nenhum commit, PR, release, código ou arquivo dá crédito a ferramenta de IA. São três camadas:
+
+1. `~/.claude/settings.json` desliga o texto automático do Claude Code: `"attribution": {"commit": "", "pr": "", "sessionUrl": false}`.
+2. A regra `xtack-core.md` proíbe qualquer forma de crédito.
+3. O hook `hooks/no-ai-attribution.py` bloqueia as formas comuns: trailer de coautor com nome de ferramenta, e-mail noreply da Anthropic, rodapé "Generated with" e frases como "gerado pelo …" com nome de ferramenta. Ele confere comandos do Bash, arquivos de mensagem passados com `-F` ou `--body-file`, e o conteúdo de Write e Edit. Texto do produto sobre IA, como "sugestão gerada pela IA", passa.
+
+**Git só com merge.** A regra `rules/git.md` resume os princípios: só merge, nunca reescrever histórico, e nenhum agente mescla PR, porque quem mescla é a revisora. A skill `/update-branch` executa o procedimento completo. O hook `hooks/no-history-rewrite.py` bloqueia `rebase`, `reset --hard`, `commit --amend`, push com force, `branch -D`, `gh pr merge` e a API de merge. Ele olha o subcomando real e ignora heredocs e texto entre aspas, então uma mensagem de commit ou um PR que só cite esses comandos passa.
+
+Numa máquina nova, depois do `./link.sh`, acrescente ao `~/.claude/settings.json` (o `link.sh` avisa enquanto faltar algum):
+
+```json
+"attribution": { "commit": "", "pr": "", "sessionUrl": false },
+"hooks": {
+  "PreToolUse": [
+    {
+      "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+      "hooks": [{ "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/xtack/no-ai-attribution.py\"" }]
+    },
+    {
+      "matcher": "Bash",
+      "hooks": [{ "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/xtack/no-history-rewrite.py\"" }]
+    }
+  ]
+}
+```
 
 ## Extras
 

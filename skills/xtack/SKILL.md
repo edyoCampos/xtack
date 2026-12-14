@@ -26,7 +26,8 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 - Before commit: run the built-in `simplify` skill over the diff when it spans several files or more than a few dozen lines. It spawns four review agents, so for a smaller diff reread it yourself for reuse, simplification, and dead code instead. Before review: **no-comments**.
 - Proving UI, CLI, or service behavior: the project's `verify-<app>` skill if it has one (made by **create-verification-skill**), otherwise the built-in `run` skill or a direct drive (run the CLI, `curl` the server, drive the browser).
 - A number you measured: **benchmark-checklist**.
-- PR status: the Babysit playbook. Landing a green stack: the Shipping playbook.
+- PR status: the Babysit playbook. Handing a green stack to the reviewer: the Shipping playbook. A branch behind its base or in conflict: the **update-branch** skill.
+- Git follows the git rule: merge-only, history is never rewritten, and nobody in this run merges a PR. The reviewer merges.
 - Review comments from bots or people: judge each on its merits.
 - Long or unattended work: **show-me-your-work**.
 - Library, framework, or tool behavior you are not sure of in the version the repo pins: read the official docs or the installed source before you rely on it. Training data goes stale.

@@ -30,8 +30,10 @@ done
 link "$repo/agents" "$home/agents/xtack"
 link "$repo/rules" "$home/rules/xtack"
 mkdir -p "$home/hooks" && link "$repo/hooks" "$home/hooks/xtack"
-grep -q no-ai-attribution "$home/settings.json" 2>/dev/null ||
-	echo "warn: the no-AI-attribution hook is not in $home/settings.json; see README (Atribuição)" >&2
+for h in no-ai-attribution no-history-rewrite; do
+	grep -q "$h" "$home/settings.json" 2>/dev/null ||
+		echo "warn: hook $h is not registered in $home/settings.json; see README (Hooks)" >&2
+done
 
 for l in "$home"/skills/*; do
 	[ -L "$l" ] && [ ! -e "$l" ] && echo "warn: dangling link $l (skill removed or renamed? delete it)" >&2
