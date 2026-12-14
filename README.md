@@ -80,7 +80,7 @@ Cada agent define o próprio modelo e esforço no frontmatter. O `/xtack` escolh
 
 | Agent | Modelo / esforço | Papel |
 | --- | --- | --- |
-| `xtack-worker` | opus / high | Escreve código |
+| `xtack-worker` | sonnet / medium | Escreve código (o `/xtack` passa `opus` em tarefa difícil) |
 | `xtack-reviewer` | opus / high | Revisão adversarial, juiz cego, verificação independente |
 | `xtack-mechanic` | sonnet / medium | Edições mecânicas, faixas de verificação, swarm |
 | `xtack-scout` | sonnet / medium | Exploração só de leitura (usado por `how` e `why`) |
