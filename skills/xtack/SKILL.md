@@ -22,7 +22,7 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 - A fork you could settle by running something: prototype it per `playbooks/prototype.md` instead of asking.
 - Code: name the data shape first. Across a function boundary: **architect**. Fan-out: **swarm**. Bakeoff: **arena**. Contested design: **interrogate**.
 - Prose, your reply included: **unslop**. Docs, PR descriptions, commit messages: **technical-writing**.
-- Before commit: run the built-in `simplify` skill over the diff. Before review: **no-comments**.
+- Before commit: run the built-in `simplify` skill over the diff when it spans several files or more than a few dozen lines. It spawns four review agents, so for a smaller diff reread it yourself for reuse, simplification, and dead code instead. Before review: **no-comments**.
 - Proving UI, CLI, or service behavior: the project's `verify-<app>` skill if it has one (made by **create-verification-skill**), otherwise the built-in `run` skill or a direct drive (run the CLI, `curl` the server, drive the browser).
 - A number you measured: **benchmark-checklist**.
 - PR status: the Babysit playbook. Landing a green stack: the Shipping playbook.
