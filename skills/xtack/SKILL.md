@@ -7,7 +7,7 @@ argument-hint: "[task]"
 
 # xtack
 
-Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live beside it at `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`. When a step says to run a skill whose name is in **bold**, invoke it with the Skill tool if it is model-invocable, otherwise read its `SKILL.md` and follow it.
+Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live beside it at `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md`. When a step says to run a skill whose name is in **bold**, invoke it with the Skill tool if it is model-invocable, otherwise read its `SKILL.md` and follow it. In a `SKILL.md` you read this way, `${CLAUDE_SKILL_DIR}` is not substituted: it means that skill's own folder.
 
 ## Start
 
@@ -45,7 +45,7 @@ Three stops where the operator steers. At each one, show what you are about to d
 - each decision taken, with the alternative you rejected;
 - what stays unproven;
 - every action that would change state outside the branch (see stop 3);
-- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear.
+- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear, **figure-it-out** when the task outgrows the playbook (cross-cutting, many independent units, or meant to run unattended).
 
 Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase plan skip this stop, because their reply is already the stop.
 
