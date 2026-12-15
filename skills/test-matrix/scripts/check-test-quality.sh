@@ -202,6 +202,8 @@ else
 		read -r bf bh <<<"$b"; read -r hf hh <<<"$h"
 		if [ "$bf" -gt 0 ] && [ "$hf" -gt 0 ] && [ $((hh * bf)) -lt $((bh * hf)) ]; then
 			fail COVERAGE "$f: $bh/$bf lines at base, $hh/$hf at head"
+		else
+			note COVERAGE "$f: $bh/$bf lines at base, $hh/$hf at head"
 		fi
 	done < <(printf '%s\n' "$changed" | grep -Ev "$test_path_re")
 fi
