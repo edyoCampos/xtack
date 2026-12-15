@@ -65,7 +65,7 @@ Report each mutant, the line, and the test that killed it.
 
 ## 8. Gate
 
-Commit first: the gate judges what will be sent, and a working tree that differs from HEAD fails it. Under /xtack, run it before stop 2. Run alone, run it before you report. From the repo root:
+Commit first: the gate judges what will be sent, and a working tree that differs from HEAD fails it. Under /xtack, run it before the run's first push, at stop 2 or, when the stops are lifted, on the way to that push. Run alone, run it before you report. From the repo root:
 
 ```bash
 ${CLAUDE_SKILL_DIR}/scripts/check-test-quality.sh \
