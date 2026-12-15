@@ -13,7 +13,7 @@ How it differs from its neighbors: **interrogate** also takes a plan, but it kee
 
 ## 1. Input
 
-The plan is one of these: the /xtack plan at stop 1, an **architect** sketch, or a plan the user wrote. With no plan, say so and stop. Read the files the plan names.
+The plan is one of these: the /xtack plan at stop 1, an **architect** sketch, a plan file (such as one from the Multi-phase plan playbook), or a plan the user wrote. With no plan, say so and stop. Read the files the plan names.
 
 ## 2. Define failure
 
@@ -24,7 +24,7 @@ Write the failure as one concrete sentence, taken from the plan's definition of 
 The author of a plan defends it, so a second voice writes its causes without seeing the author's list.
 
 - Write your own list first, to a file in the run's scratch directory. It is the record that the lists were independent.
-- Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, in the foreground, so its answer comes back before you go on. Do not end your turn to wait for it. Never pass it your list.
+- Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, in the foreground (the Agent tool's background option off), so its answer comes back before you go on. Do not end your turn to wait for it. Never pass it your list.
 - Merge the lists. A cause on both lists is one entry, marked as found by both.
 
 > This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches and cite `file:line`, numbering lines one file at a time. Leave out any cause that would fit any plan. The categories:
@@ -38,15 +38,15 @@ The author of a plan defends it, so a second voice writes its causes without see
 
 ## 4. Rank and cut
 
-Rank the causes by likelihood times their cost if they happen, and keep at most five, worst first. Drop a cause that names no element of this plan or repository. Open every `file:line` a kept cause cites and check that it shows what the cause claims: correct a wrong line, and drop a cause whose element you cannot find. A cause with no observable signal is either dropped or listed as an accepted risk, with one line on why.
+First drop a cause that names no element of this plan or repository. Open every `file:line` a remaining cause cites and check that it shows what the cause claims: correct a wrong line, and drop a cause whose element you cannot find. A cause with no observable signal is either dropped or listed as an accepted risk, with one line on why. Then rank the rest by likelihood times their cost if they happen, and keep at most five, worst first.
 
 ## 5. Respond to each cause
 
 Each kept cause gets its early signal (a command, a number, a file, an event) and the plan step where the signal would first show. Then pick one response:
 
-- **Probe now** when a run of a few minutes settles it. Run it in a scratch directory, never in a tracked file, and paste the output. The cause becomes a fact: amend the plan or drop the cause.
+- **Probe now** when a run of a few minutes settles it. Run it in a scratch directory, never in a tracked file, and paste the output. A probe never changes state outside the branch (a database, a service, global config) without the operator's go by name; use an isolated copy instead. The cause becomes a fact: amend the plan or drop the cause.
 - **Amend** the plan when a cheap change removes the cause: a new step, a check, a different order, or a question for the operator.
-- **Kill criterion** when only the execution will tell. State the signal, the threshold, the step where you check it, and what happens when it fires. The default is to stop that work and go back to the plan stop. A lighter consequence, such as dropping one step and reporting it unproven, is allowed when the plan stop approved it.
+- **Kill criterion** when only the execution will tell. State the signal, the threshold, the step where you check it, and what happens when it fires. The default is to stop that work and go back to the plan stop. Where no one is there to answer (the stops are lifted, or the plan runs later), the default is to stop that work, report the criterion as fired and the work unproven, and go on only with work it does not touch. A lighter consequence, such as dropping one step and reporting it unproven, is allowed when the operator approved it with the plan.
 
 ## Output
 
@@ -56,4 +56,4 @@ Each kept cause gets its early signal (a command, a number, a file, an event) an
 - The plan amendments, as a short diff of the plan.
 - The accepted risks, one line each.
 
-Under /xtack, show this at the plan stop with the amended plan, and wait for the go. Each kill criterion then becomes a task-list item at its step. When one fires, apply its stated consequence and report it, also in a run with the stops lifted. Never carry on as if it had not fired.
+Under /xtack, show this at the plan stop with the amended plan, and wait for the go. Each kill criterion then becomes a task-list item at its step. When the plan is a file, write the amendments and kill criteria into it, each kill criterion at the step where it fires. When one fires, apply its stated consequence and report it, also in a run with the stops lifted. Never carry on as if it had not fired.
