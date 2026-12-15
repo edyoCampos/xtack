@@ -36,6 +36,7 @@ Each entry says when the principle applies. Before you apply one, read its leaf 
 - **Fix Root Causes** (`fix-root-causes`). Debugging. Trace each symptom to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
 - **Sequence Work into Verifiable Units** (`sequence-verifiable-units`). Multi-step work and how you stack commits and PRs. Small units that each end in a check, verified before the next.
 - **Test Behavior, Not Implementation** (`test-behavior-not-implementation`). Writing, changing, or keeping a test. Assert what users of the code can observe.
+- **Prove the Suite, Not Just the Path** (`prove-the-suite`). Planning or judging the tests for a change. Cover its case matrix, not only the happy path, and choose each test's layer on purpose.
 - **Explain the Number** (`explain-the-number`). Before you measure, and before you trust, report, or act on a measured number. Find what limits it and rule out that it measured something else.
 
 ## Delegation
