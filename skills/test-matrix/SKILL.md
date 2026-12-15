@@ -43,11 +43,11 @@ Follow `${CLAUDE_SKILL_DIR}/references/test-layers.md`. Pyramid, honeycomb, and 
 
 ## 5. Show it
 
-Under /xtack, the matrix goes in the plan at stop 1, as a table, with the cases left out and their reasons. The operator cuts, adds, or moves rows there. No test is written before that reply. Run alone, show the matrix and wait for the go.
+Under /xtack, the matrix goes in the plan at stop 1, as a table, with the cases left out and their reasons. The operator cuts, adds, or moves rows there. No test is written before that reply. When the stops are lifted (an autonomous run, or the operator said not to stop), put the matrix in the reply or the decision log and go on. Run alone, show the matrix and wait for the go.
 
 ## 6. Write the tests
 
-- **Bug fix:** run the **tdd** skill first. Its focused regression test lands in its own commit, failing before the fix and passing after it. Then write the remaining rows in a later commit. That is the sibling coverage tdd defers until the regression path has landed.
+- **Bug fix:** run the **tdd** skill first. It shows its focused regression test failing before the fix and passing after it. Commit that test before the fix, as the Bug fix playbook stages it, then write the remaining rows in a later commit. That is the sibling coverage tdd defers until the regression path has landed.
 - **Feature:** write each row's test before the code that makes it pass, and watch it fail for the intended reason.
 - Fill each row's `test` column as you go. Name the test after the case, not after the function.
 
@@ -65,16 +65,18 @@ Report each mutant, the line, and the test that killed it.
 
 ## 8. Gate
 
-Under /xtack, run this before stop 2. Run alone, run it before you report. From the repo root:
+Commit first: the gate judges what will be sent, and a working tree that differs from HEAD fails it. Under /xtack, run it before stop 2. Run alone, run it before you report. From the repo root:
 
 ```bash
 ${CLAUDE_SKILL_DIR}/scripts/check-test-quality.sh \
   --matrix <scratch>/test-matrix.tsv --base <base branch> \
-  --test-cmd "<the project's own test command>" \
+  --test-cmd "<the project's own test command, in a mode that prints test names>" \
   [--base-lcov <scratch>/base.lcov --head-lcov <fresh lcov>]
 ```
 
-It fails on a malformed matrix or a missing category, a row whose test does not exist, a test with no assertion, a test that only asserts mock calls without an `effect` row, a drop in line coverage of a changed source file, and a red suite. It reads JS/TS, Python, and Go test files. Other languages get `UNCHECKED`, and you review their assertions by hand against `${CLAUDE_SKILL_DIR}/references/anti-patterns.md`. Fix each `FAIL` in the code or the tests. Change the matrix only when the operator agrees the case changed. Paste the output verbatim.
+The test command must print each test's name: `node --test`, `pytest -v`, `go test -v ./...`, `jest --verbose`, or the project's equivalent. The gate reads that output to prove each row's test ran and was not skipped. It judges the tests the matrix names and the tests this change added or edited, never untouched ones.
+
+It fails (exit 1) on a malformed matrix or a missing category, a row whose test does not exist, did not run, or was skipped, a test with no assertion, a test that only asserts mock calls without an `effect` row, a drop in line coverage of a changed source file, a red suite, and a dirty tree. It reads assertions in JS/TS, Python, and Go test files, in their common styles. A test file in another language is `UNCHECKED`, and the gate exits 3: review those tests by hand against `${CLAUDE_SKILL_DIR}/references/anti-patterns.md` and say so in the report. Coverage it cannot match to a file is `UNMEASURED`, which does not fail. Fix each `FAIL` in the code or the tests. Change the matrix only when the operator agrees the case changed. Paste the output verbatim.
 
 The gate tests itself with `${CLAUDE_SKILL_DIR}/scripts/selftest.sh`. Run that after you change the gate.
 

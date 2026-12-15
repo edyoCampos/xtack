@@ -7,7 +7,7 @@ Each pattern names what it looks like, what it costs, the fix, and whether the g
 - **Looks like:** every test feeds valid input and asserts success. No limit, invalid input, or failure case.
 - **Costs:** the bugs live at the edges the suite never visits. The suite stays green while the threshold is off by one.
 - **Fix:** build the matrix first. Each of the four categories gets a row or an `out` row with the reason.
-- **Gate:** `MATRIX` when a category is missing. `MISSING` when a row has no test.
+- **Gate:** `MATRIX` when a category is missing. `MISSING`, `NOT-RUN`, or `SKIPPED` when a row has no test that runs.
 
 ## Mock that replaces the logic under test
 
