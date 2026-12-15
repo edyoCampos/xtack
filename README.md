@@ -82,7 +82,7 @@ O Claude chama estas skills quando o assunto aparece, sem você digitar nada:
 | `unslop` | Texto para pessoas: README, PR, commit, relatório. |
 | `technical-writing` | Docs e descrições técnicas. |
 | `benchmark-checklist` | Quando um número de performance vai ser reportado. |
-| `xtack-principles` | Índice dos 24 princípios de engenharia. Também é pré-carregado nos agents. |
+| `xtack-principles` | Índice dos 25 princípios de engenharia. Também é pré-carregado nos agents. |
 
 ### Skills manuais
 
@@ -92,6 +92,7 @@ O Claude chama estas skills quando o assunto aparece, sem você digitar nada:
 | `/arena` | Várias soluções em paralelo, um juiz cego escolhe e enxerta o melhor |
 | `/interrogate` | Revisão adversarial, só sobrevive o que for provado rodando |
 | `/blast-radius` | O que esta mudança pode quebrar fora do diff |
+| `/test-matrix` | Matriz de casos dos testes (caminho feliz, inválidos, limites, erros), camada de cada caso, sabotagem e gate da suíte. O `/xtack` mostra a matriz no plano quando vai escrever testes |
 | `/swarm` | Muitos workers em paralelo, um relatório |
 | `/figure-it-out` | Trabalho grande ou sem playbook |
 | `/show-me-your-work` | Log de decisões para trabalho longo ou sem supervisão |
