@@ -13,7 +13,7 @@ Each pattern names what it looks like, what it costs, the fix, and whether the g
 
 - **Looks like:** the test stubs the function or module that holds the rule, then asserts that the stub was called or returned its canned value.
 - **Costs:** the test checks the mock's setup, not the code. Break the rule and the test still passes.
-- **Fix:** fake only I/O at the boundary (network, clock, disk, queue). Run the real logic. When what an outside system receives is the behavior, assert on that call and mark the row `effect`.
+- **Fix:** fake only I/O at the boundary (network, clock, disk, queue). Run the real logic. When what an outside system receives is the behavior, assert on that call and mark the row `effect`, as the **test-behavior-not-implementation** principle (`../../xtack-principles/test-behavior-not-implementation.md`) allows.
 - **Gate:** `MOCK-ONLY` when every assertion in a test is about mock calls and no `effect` row names it. A test that stubs the logic and then asserts a value passes the gate. The sabotage step catches it.
 
 ## Assertion on implementation detail

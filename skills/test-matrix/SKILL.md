@@ -47,7 +47,7 @@ Under /xtack, the matrix goes in the plan at stop 1, as a table, with the cases 
 
 ## 6. Write the tests
 
-- **Bug fix:** run the **tdd** skill first. It shows its focused regression test failing before the fix and passing after it. Commit that test before the fix, as the Bug fix playbook stages it, then write the remaining rows in a later commit. That is the sibling coverage tdd defers until the regression path has landed.
+- **Bug fix:** run the **tdd** skill first, staged as the Bug fix playbook says. Write the remaining rows in a later commit.
 - **Feature:** write each row's test before the code that makes it pass, and watch it fail for the intended reason.
 - Fill each row's `test` column as you go. Name the test after the case, not after the function.
 
@@ -76,7 +76,7 @@ ${CLAUDE_SKILL_DIR}/scripts/check-test-quality.sh \
 
 The test command must print each test's name: `node --test`, `pytest -v`, `go test -v ./...`, `jest --verbose`, or the project's equivalent. The gate reads that output to prove each row's test ran and was not skipped. It judges the tests the matrix names and the tests this change added or edited, never untouched ones.
 
-It fails (exit 1) on a malformed matrix or a missing category, a row whose test does not exist, did not run, or was skipped, a test with no assertion, a test that only asserts mock calls without an `effect` row, a drop in line coverage of a changed source file, a red suite, and a dirty tree. It reads assertions in JS/TS, Python, and Go test files, in their common styles. A test file in another language is `UNCHECKED`, and the gate exits 3: review those tests by hand against `${CLAUDE_SKILL_DIR}/references/anti-patterns.md` and say so in the report. Coverage it cannot match to a file is `UNMEASURED`, which does not fail. Fix each `FAIL` in the code or the tests. Change the matrix only when the operator agrees the case changed. Paste the output verbatim.
+Its header lists each check that fails it (exit 1) and the exit codes. It reads assertions in JS/TS, Python, and Go test files, in their common styles. A test file in another language is `UNCHECKED`, and the gate exits 3: review those tests by hand against `${CLAUDE_SKILL_DIR}/references/anti-patterns.md` and say so in the report. Coverage it cannot match to a file is `UNMEASURED`, which does not fail. Fix each `FAIL` in the code or the tests. Change the matrix only when the operator agrees the case changed. Paste the output verbatim.
 
 The gate tests itself with `${CLAUDE_SKILL_DIR}/scripts/selftest.sh`. Run that after you change the gate.
 
