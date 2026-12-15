@@ -25,6 +25,8 @@
 # Reading assertions is a line heuristic for JS/TS, Python, and Go in their
 # common styles. An assertion hidden in a helper whose name does not start with
 # assert, expect, check, or verify reads as no assertion.
+# Not read: mocha's pending marker (`- title`), titles built from a format
+# (`it.each`, `parametrize`), and the class part of a Python `Class::test` name.
 set -uo pipefail
 
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
