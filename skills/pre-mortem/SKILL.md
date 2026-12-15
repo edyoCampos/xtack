@@ -27,7 +27,7 @@ The author of a plan defends it, so a second voice writes its causes without see
 - Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, in the foreground, so its answer comes back before you go on. Do not end your turn to wait for it. Never pass it your list.
 - Merge the lists. A cause on both lists is one entry, marked as found by both.
 
-> This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches, and cite `file:line` with each file's own line numbers. Leave out any cause that would fit any plan. The categories:
+> This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches and cite `file:line`, numbering lines one file at a time. Leave out any cause that would fit any plan. The categories:
 >
 > - **Wrong premise.** A requirement, a data shape, or a library behavior the plan assumes and nobody checked.
 > - **Unmapped dependency.** Code, an ordering, a service, data, a team, or a config that the plan affects without naming it.
