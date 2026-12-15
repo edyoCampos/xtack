@@ -46,7 +46,7 @@ Three stops where the operator steers. At each one, show what you are about to d
 - what stays unproven;
 - every action that would change state outside the branch (see stop 3);
 - when the run will write or change tests, the case matrix from **test-matrix**: each case, its category and layer, and the cases left out with the reason;
-- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If you routed to **figure-it-out**, say so here and show its phase list as the plan.
+- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **pre-mortem** for how the plan would fail, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If you routed to **figure-it-out**, say so here and show its phase list as the plan.
 
 Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase plan skip this stop, because their reply is already the stop.
 
