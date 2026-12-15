@@ -9,7 +9,7 @@ argument-hint: "[plan]"
 
 Run this before any code exists. Picture the plan as shipped and failed, find out why, and change the plan or arm a tripwire while that is still cheap. The method follows Gary Klein, "Performing a Project Premortem" (Harvard Business Review, 2007): https://hbr.org/2007/09/performing-a-project-premortem
 
-How it differs from its neighbors: **interrogate** attacks code or a design that already exists and keeps only what a run proves. **blast-radius** finds what a concrete change breaks outside its diff. This skill works on a plan before the code, and it keeps an unproven cause as long as the cause names an early signal.
+How it differs from its neighbors: **interrogate** also takes a plan, but it keeps only findings a run proves and drops every risk that needs the future to matter. **blast-radius** finds what a concrete change breaks outside its diff. This skill keeps those future risks: each likely cause stays, unproven, as long as it names an early signal, and it leaves the plan with amendments and kill criteria for the execution. Both this skill and interrogate may probe. A cause a quick run can settle gets probed here too.
 
 ## 1. Input
 
@@ -26,6 +26,7 @@ The author of a plan defends it, so a second voice writes its causes without see
 - Spawn one `xtack-scout` with the plan, the failure sentence, and the brief below.
 - While it runs, write your own list. Do not read its answer before yours is done.
 - Merge the lists. A cause on both lists is one entry, marked as found by both.
+- Open every `file:line` either list cites and check that it shows what the cause claims. Correct a wrong line. A cause whose element you cannot find fails the cut in step 4.
 
 > This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches and cite `file:line`. Leave out any cause that would fit any plan. Categories: wrong premise, unmapped dependency, underestimated cost, weak verification, ambiguous scope, operations.
 
@@ -48,15 +49,15 @@ Each kept cause gets its early signal (a command, a number, a file, an event) an
 
 - **Probe now** when a run of a few minutes settles it. Run it in a scratch directory, never in a tracked file, and paste the output. The cause becomes a fact: amend the plan or drop the cause.
 - **Amend** the plan when a cheap change removes the cause: a new step, a check, a different order, or a question for the operator.
-- **Kill criterion** when only the execution will tell. State the signal, the threshold, and the step where you check it. If it fires, stop that work and go back to the plan stop.
+- **Kill criterion** when only the execution will tell. State the signal, the threshold, the step where you check it, and what happens when it fires. The default is to stop that work and go back to the plan stop. A lighter consequence, such as dropping one step and reporting it unproven, is allowed when the plan stop approved it.
 
-Under /xtack, each kill criterion becomes a task-list item at its step. When one fires in a run with the stops lifted, stop the affected work and report it. Do not route around it.
+Under /xtack, each kill criterion becomes a task-list item at its step. When one fires, apply its stated consequence and report it, also in a run with the stops lifted. Never carry on as if it had not fired.
 
 ## Output
 
 - The failure sentence.
 - One table: cause, category, element hit, signal, where it shows, response, and who found it (author, scout, or both).
-- Each probe's command and output, verbatim.
+- Each probe's full command and its output, verbatim, so the operator can rerun it.
 - The plan amendments, as a short diff of the plan.
 - The accepted risks, one line each.
 
