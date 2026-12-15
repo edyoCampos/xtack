@@ -24,7 +24,7 @@ Write one sentence: "The change shipped and failed." Then make the failure concr
 The author of a plan defends it, so a second voice writes its causes without seeing the author's list.
 
 - Write your own list first, to a file in the run's scratch directory. It is the record that the lists were independent.
-- Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, and wait for its answer. Never pass it your list.
+- Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, in the foreground, so its answer comes back before you go on. Do not schedule a wakeup or a monitor to wait for it. Never pass it your list.
 - Merge the lists. A cause on both lists is one entry, marked as found by both.
 - Open every `file:line` either list cites and check that it shows what the cause claims. Correct a wrong line. A cause whose element you cannot find fails the cut in step 4.
 
