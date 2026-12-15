@@ -86,27 +86,28 @@ EOF
 
 commit() { git add -A && git commit -qm change; }
 
-check() { # check <exit> <line the output must hold, or -> <gate args...>
-	local want_rc="$1" want="$2" out rc
+check() { # check <exit> <line the output must hold, or -> <gate args...>; --test-cmd defaults to $RAN
+	local want_rc="$1" want="$2" rc
 	shift 2
-	out="$(cd "$root/$name" && "$gate" --matrix "$root/$name.tsv" --base main "$@" 2>&1)"
+	[[ " $* " == *" --test-cmd "* || "$*" == *--test-cmd ]] || set -- "$@" --test-cmd "$RAN"
+	last_out="$(cd "$root/$name" && "$gate" --matrix "$root/$name.tsv" --base main "$@" 2>&1)"
 	rc=$?
-	if [ "$rc" -ne "$want_rc" ] || { [ "$want" != - ] && ! grep -qF -- "$want" <<<"$out"; }; then
-		printf 'FAIL %s: exit %s (want %s), want line: %s\n%s\n' "$name" "$rc" "$want_rc" "$want" "$(sed 's/^/    /' <<<"$out")"
+	if [ "$rc" -ne "$want_rc" ] || { [ "$want" != - ] && ! grep -qF -- "$want" <<<"$last_out"; }; then
+		printf 'FAIL %s: exit %s (want %s), want line: %s\n%s\n' "$name" "$rc" "$want_rc" "$want" "$(sed 's/^/    /' <<<"$last_out")"
 		failed=$((failed + 1))
 	else
 		printf 'ok   %s\n' "$name"
 	fi
 }
-refute() { # refute <text>: the last case's output must not hold it
-	if (cd "$root/$name" && "$gate" --matrix "$root/$name.tsv" --base main --test-cmd "$RAN" 2>&1) | grep -qF -- "$1"; then
+refute() { # refute <text>: the last check's output must not hold it
+	if grep -qF -- "$1" <<<"$last_out"; then
 		printf 'FAIL %s: output holds %s\n' "$name" "$1"; failed=$((failed + 1))
 	fi
 }
 
 # --- Passing suites -------------------------------------------------------------
 new_repo good; good_js; full_rows; commit
-check 0 "PASS           suite" --test-cmd "$RAN"
+check 0 "PASS           suite"
 
 new_repo mock-effect; good_js; notify_py; commit
 full_rows
@@ -119,7 +120,7 @@ printf "\ntest('module loads', () => {});\n" >>test/ship.test.js
 git add -A && git commit -qm legacy && git branch -f main && git switch -q change
 printf "\ntest('another good one', () => { assert.ok(shipping(1)); });\n" >>test/ship.test.js
 commit; full_rows
-check 0 "0 failing" --test-cmd "$RAN"
+check 0 "0 failing"
 
 new_repo frameworks; good_js
 cat >test/tap.test.js <<'EOF'
@@ -155,31 +156,31 @@ func TestTable(t *testing.T) {
 }
 EOF
 commit; full_rows
-check 0 "0 failing" --test-cmd "$RAN"
+check 0 "0 failing"
 
 # --- Failing suites: one per check ------------------------------------------------
 new_repo missing-category; good_js; commit
 matrix "$(row TM-1 happy 'test/ship.test.js::free above 200')"
-check 1 "FAIL MATRIX    no 'limit' row" --test-cmd "$RAN"
+check 1 "FAIL MATRIX    no 'limit' row"
 
 new_repo all-out; good_js; commit
 matrix "TM-1${TAB}happy${TAB}ep${TAB}x${TAB}y${TAB}-${TAB}-${TAB}out${TAB}why" "TM-2${TAB}limit${TAB}ep${TAB}x${TAB}y${TAB}-${TAB}-${TAB}out${TAB}why" \
 	"TM-3${TAB}invalid${TAB}ep${TAB}x${TAB}y${TAB}-${TAB}-${TAB}out${TAB}why" "TM-4${TAB}error${TAB}ep${TAB}x${TAB}y${TAB}-${TAB}-${TAB}out${TAB}why"
-check 1 "FAIL MATRIX    every row is out" --test-cmd "$RAN"
+check 1 "FAIL MATRIX    every row is out"
 
 new_repo crlf; good_js; commit
 full_rows; sed -i 's/pure function, no I\/O//; s/$/\r/' "$root/$name.tsv"
-check 1 "FAIL MATRIX    TM-4: an out row needs a note" --test-cmd "$RAN"
+check 1 "FAIL MATRIX    TM-4: an out row needs a note"
 
 new_repo missing-test; good_js
 sed -i 's/charges at exactly 200/charges at exactly 2000/' test/ship.test.js
 commit; full_rows
-check 1 "FAIL MISSING   TM-2: no test named 'charges at exactly 200'" --test-cmd "$RAN"
+check 1 "FAIL MISSING   TM-2: no test named 'charges at exactly 200'"
 
 new_repo name-in-comment; good_js
 sed -i "s/test('rejects negative', () => {/test('other', () => {\n  \/\/ TODO: rejects negative/" test/ship.test.js
 commit; full_rows
-check 1 "FAIL MISSING   TM-3" --test-cmd "$RAN"
+check 1 "FAIL MISSING   TM-3"
 
 new_repo not-run; good_js; commit; full_rows
 check 1 "FAIL NOT-RUN   TM-3" --test-cmd "printf '%s\n' 'free above 200' 'charges at exactly 200'"
@@ -190,27 +191,27 @@ check 1 "FAIL SKIPPED   TM-3" --test-cmd "printf '%s\n' 'free above 200' 'charge
 new_repo no-assert; good_js
 printf "\ntest('runs without crashing', () => {\n  shipping(10);\n});\n" >>test/ship.test.js
 commit; full_rows
-check 1 "FAIL NO-ASSERT test/ship.test.js:17" --test-cmd "$RAN"
+check 1 "FAIL NO-ASSERT test/ship.test.js:17"
 
 new_repo helper-after; good_js
 printf "\ntest('no check here', () => {\n  shipping(10);\n});\n\nfunction assertCharged(x) {\n  assert.equal(x, 20);\n}\n" >>test/ship.test.js
 commit; full_rows
-check 1 "FAIL NO-ASSERT test/ship.test.js:17" --test-cmd "$RAN"
+check 1 "FAIL NO-ASSERT test/ship.test.js:17"
 
 new_repo prefix-names; good_js
 printf "\ntest('calls checkout', () => {\n  checkout(shipping(1));\n  expect(shipping(2));\n});\n" >>test/ship.test.js
 commit; full_rows
-check 1 "FAIL NO-ASSERT test/ship.test.js:17" --test-cmd "$RAN"
+check 1 "FAIL NO-ASSERT test/ship.test.js:17"
 
 new_repo mock-only; good_js; notify_py; commit; full_rows
-check 1 "FAIL MOCK-ONLY tests/test_notify.py:3" --test-cmd "$RAN"
-check 1 "FAIL MOCK-ONLY tests/test_notify.py:13" --test-cmd "$RAN"
+check 1 "FAIL MOCK-ONLY tests/test_notify.py:3"
+check 1 "FAIL MOCK-ONLY tests/test_notify.py:13"
 refute "tests/test_notify.py:8"
 
 new_repo mock-multiline; good_js
 printf "\ntest('sends once', () => {\n  assert.deepEqual(\n    send.mock.calls[0].arguments,\n    [1],\n  );\n});\n" >>test/ship.test.js
 commit; full_rows
-check 1 "FAIL MOCK-ONLY test/ship.test.js:17" --test-cmd "$RAN"
+check 1 "FAIL MOCK-ONLY test/ship.test.js:17"
 
 new_repo py-class; good_js; mkdir -p tests
 printf 'import unittest\n\nclass TestShip(unittest.TestCase):\n    def test_free(self):\n        self.assertEqual(1, 1)\n\n    def test_noassert(self):\n        x = 1\n' >tests/test_cls.py
@@ -222,12 +223,12 @@ refute "TM-5"
 new_repo go-subtest; good_js
 printf 'package ship\n\nfunc TestFee(t *testing.T) {\n\tt.Run("free above 200", func(t *testing.T) {\n\t\t_ = Fee(350)\n\t})\n\tt.Run("charges", func(t *testing.T) {\n\t\tif Fee(1) != 20 {\n\t\t\tt.Fatal("x")\n\t\t}\n\t})\n}\n' >fee_test.go
 commit; full_rows
-check 1 "FAIL NO-ASSERT fee_test.go:4" --test-cmd "$RAN"
+check 1 "FAIL NO-ASSERT fee_test.go:4"
 
 new_repo accented-path; good_js
 printf "import { test } from 'node:test';\ntest('nothing', () => {\n  shipping(1);\n});\n" >test/ação.test.js
 commit; full_rows
-check 1 "FAIL NO-ASSERT test/ação.test.js:2" --test-cmd "$RAN"
+check 1 "FAIL NO-ASSERT test/ação.test.js:2"
 
 new_repo coverage-drop; good_js
 echo '// touched' >>src/ship.js
@@ -259,7 +260,7 @@ check 0 "UNMEASURED     src/ship.js: in neither lcov" --test-cmd "$RAN" --base-l
 
 new_repo dirty; good_js; commit; full_rows
 echo '// mutant left behind' >>src/ship.js
-check 1 "FAIL DIRTY" --test-cmd "$RAN"
+check 1 "FAIL DIRTY"
 
 new_repo suite-red; good_js; commit; full_rows
 check 1 "FAIL SUITE" --test-cmd "$RAN; false"
@@ -267,12 +268,12 @@ check 1 "FAIL SUITE" --test-cmd "$RAN; false"
 new_repo unchecked-language; good_js
 printf '#[test]\nfn charges() { let _ = ship(200); }\n' >test/ship.rs
 commit; full_rows
-check 3 "UNCHECKED      test/ship.rs" --test-cmd "$RAN"
+check 3 "UNCHECKED      test/ship.rs"
 
 new_repo data-files; good_js
 mkdir -p tests/__pycache__ && printf '{}' >test/fixture.json && printf 'x' >tests/__pycache__/a.cpython-312.pyc
 commit; full_rows
-check 0 "0 failing check(s), 0 unchecked" --test-cmd "$RAN"
+check 0 "0 failing check(s), 0 unchecked"
 
 new_repo usage; good_js; commit; full_rows
 check 2 - --test-cmd

@@ -61,6 +61,15 @@ gitq() { git -c core.quotePath=false "$@"; }
 fails=0 unchecked=0
 fail() { printf 'FAIL %-9s %s\n' "$1" "$2"; fails=$((fails + 1)); }
 note() { printf '%-14s %s\n' "$1" "$2"; }
+unchecked_note() { note UNCHECKED "$1 (assertions not read for this language)"; unchecked=$((unchecked + 1)); }
+
+# awk: whether a line holds ENVIRON["NAME"] not as part of a longer identifier.
+HAS_AWK='function has(s,   i, n, b, a) {
+	n = ENVIRON["NAME"]; i = index(s, n)
+	if (!i) return 0
+	b = substr(s, i - 1, 1); a = substr(s, i + length(n), 1)
+	return (i == 1 || b !~ /[A-Za-z0-9_]/) && a !~ /[A-Za-z0-9_]/
+}'
 
 family() {
 	case "$1" in
@@ -125,17 +134,18 @@ blocks() {
 	' "$1"
 }
 
+# blocks, parsed once per file. Call set_patterns for the file's family first.
+declare -A blocks_cache=()
+file_blocks() {
+	[ -n "${blocks_cache[$1]+x}" ] || blocks_cache[$1]="$(blocks "$1" "$2")"
+	printf '%s\n' "${blocks_cache[$1]}"
+}
+
 # First line that starts a test and holds the name, or that holds the name
 # right after such a line (a title wrapped onto its own line). The name must
 # not be part of a longer identifier.
 find_test_line() {
-	NAME="$2" TEST="$TEST" awk '
-		function has(s,   i, n, b, a) {
-			n = ENVIRON["NAME"]; i = index(s, n)
-			if (!i) return 0
-			b = substr(s, i - 1, 1); a = substr(s, i + length(n), 1)
-			return (i == 1 || b !~ /[A-Za-z0-9_]/) && a !~ /[A-Za-z0-9_]/
-		}
+	NAME="$2" TEST="$TEST" awk "$HAS_AWK"'
 		prev && $0 ~ /^[ \t]*["\047`]/ && has($0) { print NR; exit }
 		{ prev = 0 }
 		$0 ~ ENVIRON["TEST"] { if (has($0)) { print NR; exit } prev = 1 }
@@ -186,7 +196,7 @@ rows="$(awk -F'\t' '{ sub(/\r$/, "") } NR > 1 && $0 !~ /^[ \t]*(#|$)/ {
 }' "$matrix")"
 [ -n "$rows" ] || fail MATRIX "no case rows in $matrix"
 
-declare -A seen_category=() effect_block=() named_key=() checked_block=()
+declare -A seen_category=() effect_block=() named_key=() named_file=()
 named_tests=()
 while IFS=$'\037' read -r id category technique case expected layer test status note_text; do
 	[ -n "$id" ] || continue
@@ -210,13 +220,7 @@ done
 
 # A name ran when some output line holds it; it was skipped when every such line says so.
 ran_state() {
-	NAME="$1" awk '
-		function has(s,   i, n, b, a) {
-			n = ENVIRON["NAME"]; i = index(s, n)
-			if (!i) return 0
-			b = substr(s, i - 1, 1); a = substr(s, i + length(n), 1)
-			return (i == 1 || b !~ /[A-Za-z0-9_]/) && a !~ /[A-Za-z0-9_]/
-		}
+	NAME="$1" awk "$HAS_AWK"'
 		has($0) { seen = 1; if (tolower($0) !~ /skip|todo|pending|xfail/) ran = 1 }
 		END { print (ran ? "ran" : seen ? "skipped" : "absent") }
 	' "$log"
@@ -242,17 +246,18 @@ for entry in "${named_tests[@]}"; do
 	fam="$(family "$file")"
 	if [ -z "$fam" ]; then
 		if grep -qF -- "$src_name" "$file"; then check_ran "$id" "$name"; else fail MISSING "$id: no '$src_name' in $file"; fi
-		note UNCHECKED "$id: $file (assertions not read for this language)"; unchecked=$((unchecked + 1))
+		unchecked_note "$id: $file"
 		continue
 	fi
 	set_patterns "$fam"
 	line="$(find_test_line "$file" "$src_name")"
 	if [ -z "$line" ]; then fail MISSING "$id: no test named '$src_name' in $file"; continue; fi
-	block="$(blocks "$file" "$fam" | awk -v l="$line" '$1 <= l && l <= $2 { print $1, $2, $3; exit }')"
+	block="$(file_blocks "$file" "$fam" | awk -v l="$line" '$1 <= l && l <= $2 { print $1, $2, $3; exit }')"
 	if [ -z "$block" ] || [ "${block##* }" != 1 ]; then fail MISSING "$id: '$src_name' in $file is not a test the gate can read"; continue; fi
 	check_ran "$id" "$name"
 	key="$file:${block%% *}"
 	named_key[$key]="$id"
+	named_file[$file]=1
 	[ "$status" = effect ] && effect_block[$key]=1
 done
 
@@ -272,42 +277,43 @@ changed_ranges() {
 	}'
 }
 
-check_file() { # check_file <file> <all|named>
-	local file="$1" mode="$2" fam start end is_test key label kind ranges touched rs re
+# Judge each test block of a file that the matrix names or this change touched.
+check_file() { # check_file <file> <changed: 0|1>
+	local file="$1" fam start end is_test key label kind ranges="" touched rs re first
 	fam="$(family "$file")"
 	if [ -z "$fam" ]; then
-		grep -qiE "$data_re" <<<"$file" && return
-		note UNCHECKED "$file (assertions not read for this language)"; unchecked=$((unchecked + 1)); return
+		grep -qiE "$data_re" <<<"$file" || unchecked_note "$file"
+		return
 	fi
 	set_patterns "$fam"
-	[ "$mode" = all ] && ranges="$(changed_ranges "$file")"
+	[ "$2" = 1 ] && ranges="$(changed_ranges "$file")"
 	while read -r start end is_test; do
 		[ "$is_test" = 1 ] || continue
 		key="$file:$start"
-		[ -z "${checked_block[$key]:-}" ] || continue
-		if [ "$mode" = named ]; then
-			[ -n "${named_key[$key]:-}" ] || continue
-		elif [ -z "${named_key[$key]:-}" ]; then
+		if [ -z "${named_key[$key]:-}" ]; then
 			touched=0
 			while read -r rs re; do
 				[ -n "$rs" ] && [ "$rs" -le "$end" ] && [ "$re" -ge "$start" ] && { touched=1; break; }
 			done <<<"$ranges"
 			[ "$touched" = 1 ] || continue
 		fi
-		checked_block[$key]=1
-		label="${named_key[$key]:+${named_key[$key]}: }$file:$start $(sed -n "${start}p" "$file" | sed 's/^[[:space:]]*//' | cut -c1-60)"
+		first="$(sed -n "${start}p" "$file")"
+		first="${first#"${first%%[![:space:]]*}"}"
+		label="${named_key[$key]:+${named_key[$key]}: }$file:$start ${first:0:60}"
 		kind="$(classify "$file" "$start" "$end")"
 		case "$kind" in
 		no-assert) fail NO-ASSERT "$label" ;;
 		mock-only) [ -n "${effect_block[$key]:-}" ] || fail MOCK-ONLY "$label (mark the row effect only when the outside call is the behavior)" ;;
 		esac
-	done < <(blocks "$file" "$fam")
+	done < <(file_blocks "$file" "$fam")
 }
+declare -A changed_test=() judge_files=()
 while IFS=$'\t' read -r st p1 p2; do
 	f="${p2:-$p1}"
-	[ -n "$f" ] && [ -f "$f" ] && grep -qE "$test_path_re" <<<"$f" && check_file "$f" all
+	[ -n "$f" ] && [ -f "$f" ] && [[ $f =~ $test_path_re ]] && changed_test[$f]=1
 done <<<"$changed_status"
-for key in "${!named_key[@]}"; do check_file "${key%:*}" named; done
+for f in "${!changed_test[@]}" "${!named_file[@]}"; do judge_files[$f]=1; done
+for f in "${!judge_files[@]}"; do check_file "$f" "${changed_test[$f]:-0}"; done
 
 # --- Coverage of changed source files -----------------------------------------
 lcov_lines() { # "found hit" for the path: its exact SF record, else the one SF ending in /path; "ambiguous" if several
@@ -334,7 +340,7 @@ else
 	while IFS=$'\t' read -r st p1 p2; do
 		[ -n "$p1" ] || continue
 		old="$p1" new="${p2:-$p1}"
-		grep -qE "$test_path_re" <<<"$new" && continue
+		[[ $new =~ $test_path_re ]] && continue
 		b="$(lcov_lines "$base_lcov" "$old")"
 		h="$(lcov_lines "$head_lcov" "$new")"
 		if [ "$b" = ambiguous ] || [ "$h" = ambiguous ]; then
