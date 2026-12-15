@@ -14,7 +14,7 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 1. Load the **xtack-principles** skill. It indexes the principles every decision below rests on.
 2. Read the project's instruction files that apply: `CLAUDE.md` and `AGENTS.md` at the repo root and in each folder the task touches. Their layer and placement rules decide where new code goes, ahead of your own taste.
 3. Restate the user's goal and the smallest change that meets it. Open each agent brief, the PR's opening paragraph, and the final report with the goal.
-   If the ask leaves a rule, a limit, or an edge case open that two readers would settle differently, run **ambiguity-gate** now, before the diagnosis. Its questions stop the run until the operator answers.
+   If the ask leaves a rule, a limit, or an edge case open that two readers would settle differently, run **ambiguity-gate** now, before the diagnosis. Its questions are the one ask allowed before stop 1, and they stop the run until the operator answers.
 4. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
 
 ## Non-negotiables

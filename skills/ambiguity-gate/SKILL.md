@@ -7,7 +7,7 @@ argument-hint: "[task]"
 
 # Ambiguity gate
 
-Run this on the request, before the diagnosis and before any code. It stops the agent from filling a gap in the request with a private guess. Its neighbors work later: **interrogate** attacks code or a design that already exists, and **blast-radius** measures what a concrete change breaks. This skill acts while the request is still being read.
+Run this on the request, before the diagnosis and before any code. When there is no gap, say so in one line and stop: a clear request gets no questions. It stops the agent from filling a gap in the request with a private guess. Its neighbors work later: **interrogate** attacks code or a design that already exists, and **blast-radius** measures what a concrete change breaks. This skill acts while the request is still being read.
 
 Its method rests on the sources in `${CLAUDE_SKILL_DIR}/references/sources.md`. Adapt the categories and thresholds to the project.
 
@@ -35,7 +35,7 @@ For each gap, build two concrete readings and run the same example through both:
 - **Low impact with an obvious project default: declare.** State the assumption in one line and go on. Never silently.
 - **A fork a run can settle:** prototype it per the Prototype playbook and report what you observed. Do not ask.
 
-Ask at most five questions. Rank them by cost of a wrong guess and drop the rest into declared assumptions.
+A gap that is neither clearly high nor clearly low is high. Ask at most five questions. Rank them by cost of a wrong guess and drop the rest into declared assumptions.
 
 ## 4. Ask
 
@@ -52,4 +52,4 @@ When no one can answer (the stops are lifted or the run is unattended), do not w
 
 ## Output
 
-A table: gap, category, readings with their example outputs, impact, resolution (found in the project, answered, declared, or open), and where it was found or who answered. Under /xtack, the plan at stop 1 carries this table, so the approved plan already holds the clarifications. Each declared assumption is also a line under what stays unproven.
+A table: gap, category, readings with their example outputs, impact (high or low, nothing between), resolution (found in the project, answered, declared, or open), and where it was found or who answered. Under /xtack, the plan at stop 1 carries this table, so the approved plan already holds the clarifications. Each declared assumption is also a line under what stays unproven.
