@@ -23,12 +23,12 @@ Write one sentence: "The change shipped and failed." Then make the failure concr
 
 The author of a plan defends it, so a second voice writes its causes without seeing the author's list.
 
-- Spawn one `xtack-scout` with the plan, the failure sentence, and the brief below.
-- While it runs, write your own list. Do not read its answer before yours is done.
+- Write your own list first, to a file in the run's scratch directory. It is the record that the lists were independent.
+- Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, and wait for its answer. Never pass it your list.
 - Merge the lists. A cause on both lists is one entry, marked as found by both.
 - Open every `file:line` either list cites and check that it shows what the cause claims. Correct a wrong line. A cause whose element you cannot find fails the cut in step 4.
 
-> This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches and cite `file:line`. Leave out any cause that would fit any plan. Categories: wrong premise, unmapped dependency, underestimated cost, weak verification, ambiguous scope, operations.
+> This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches and cite `file:line`, numbering lines one file at a time. Leave out any cause that would fit any plan. Categories: wrong premise, unmapped dependency, underestimated cost, weak verification, ambiguous scope, operations.
 
 The categories:
 
@@ -55,7 +55,7 @@ Under /xtack, each kill criterion becomes a task-list item at its step. When one
 
 ## Output
 
-- The failure sentence.
+- The failure sentence, and the path of your own list.
 - One table: cause, category, element hit, signal, where it shows, response, and who found it (author, scout, or both).
 - Each probe's full command and its output, verbatim, so the operator can rerun it.
 - The plan amendments, as a short diff of the plan.
