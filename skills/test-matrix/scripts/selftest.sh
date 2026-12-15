@@ -275,6 +275,89 @@ mkdir -p tests/__pycache__ && printf '{}' >test/fixture.json && printf 'x' >test
 commit; full_rows
 check 0 "0 failing check(s), 0 unchecked"
 
+# --- Regressions from the code review ---------------------------------------------
+new_repo go-skip-run-line; good_js; commit; full_rows
+check 1 "FAIL SKIPPED   TM-3" --test-cmd "printf '%s\n' 'ok free above 200' 'ok charges at exactly 200' '=== RUN   rejects negative' '--- SKIP: rejects negative'"
+
+new_repo skip-word-in-name; good_js; mkdir -p tests
+printf "\ntest('skips blank rows', () => {\n  assert.equal(shipping(0), 20);\n});\n" >>test/ship.test.js
+printf 'def test_add():\n    assert 1 + 1 == 2\n' >tests/test_todo.py
+commit; full_rows
+printf 'TM-5\thappy\tep\tx\ty\tunit\ttest/ship.test.js::skips blank rows\ttest\t\n' >>"$root/$name.tsv"
+printf 'TM-6\thappy\tep\tx\ty\tunit\ttests/test_todo.py::test_add\ttest\t\n' >>"$root/$name.tsv"
+check 0 "0 failing" --test-cmd "$RAN; echo '✔ skips blank rows (0.4ms)'; echo 'tests/test_todo.py::test_add PASSED'"
+
+new_repo longer-title-source; good_js
+sed -i "s/'rejects negative'/'rejects negative input'/" test/ship.test.js
+commit; full_rows
+check 1 "FAIL MISSING   TM-3" --test-cmd "printf '%s\n' 'ok free above 200' 'ok charges at exactly 200' 'ok rejects negative input'"
+
+new_repo longer-title-output; good_js
+printf "\ntest('rejects negative input', () => {\n  assert.throws(() => shipping(-2));\n});\n" >>test/ship.test.js
+commit; full_rows
+check 1 "FAIL NOT-RUN   TM-3" --test-cmd "printf '%s\n' 'ok free above 200' 'ok charges at exactly 200' '✔ rejects negative input (0.2ms)'"
+
+new_repo multiline-expect; good_js
+printf "\ntest('formatted expect', () => {\n  expect(\n    shipping(1),\n  ).toBe(20);\n});\n" >>test/ship.test.js
+commit; full_rows
+check 0 "0 failing"
+
+new_repo column0-string; good_js; mkdir -p tests
+cat >tests/test_parse.py <<'EOF'
+def test_parse():
+    text = """
+a,b
+1,2
+"""
+    assert text.count(",") == 2
+EOF
+cat >>test/ship.test.js <<'EOF'
+
+test('template', () => {
+  const t = `
+row
+`;
+  assert.equal(t.trim(), 'row');
+});
+EOF
+commit; full_rows
+check 0 "0 failing"
+
+new_repo rename-legacy; good_js
+printf "import { test } from 'node:test';\ntest('module loads', () => {});\n" >test/legacy.test.js
+git add -A && git commit -qm legacy && git branch -f main && git switch -q change
+mkdir -p test/unit && git mv test/legacy.test.js test/unit/legacy.test.js
+commit; full_rows
+check 0 "0 failing"
+
+new_repo go-table; good_js
+cat >ship_test.go <<'EOF'
+package ship
+
+func TestTable(t *testing.T) {
+	cases := []struct{ in, want int }{{1, 20}}
+	for _, tc := range cases {
+		t.Run(fmt.Sprint(tc.in), func(t *testing.T) {
+			if Shipping(tc.in) != tc.want {
+				t.Fatalf("got %d", Shipping(tc.in))
+			}
+		})
+	}
+}
+
+func TestTableNoCheck(t *testing.T) {
+	for _, n := range []int{1} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			_ = Shipping(n)
+		})
+	}
+}
+EOF
+commit; full_rows
+printf 'TM-5\thappy\tep\tx\ty\tunit\tship_test.go::TestTable\ttest\t\n' >>"$root/$name.tsv"
+check 1 "FAIL NO-ASSERT ship_test.go:14" --test-cmd "$RAN; echo '--- PASS: TestTable (0.00s)'"
+refute "TM-5"
+
 new_repo usage; good_js; commit; full_rows
 check 2 - --test-cmd
 

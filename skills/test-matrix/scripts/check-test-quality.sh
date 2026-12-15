@@ -63,12 +63,16 @@ fail() { printf 'FAIL %-9s %s\n' "$1" "$2"; fails=$((fails + 1)); }
 note() { printf '%-14s %s\n' "$1" "$2"; }
 unchecked_note() { note UNCHECKED "$1 (assertions not read for this language)"; unchecked=$((unchecked + 1)); }
 
-# awk: whether a line holds ENVIRON["NAME"] not as part of a longer identifier.
-HAS_AWK='function has(s,   i, n, b, a) {
-	n = ENVIRON["NAME"]; i = index(s, n)
-	if (!i) return 0
-	b = substr(s, i - 1, 1); a = substr(s, i + length(n), 1)
-	return (i == 1 || b !~ /[A-Za-z0-9_]/) && a !~ /[A-Za-z0-9_]/
+# awk: whether a line holds ENVIRON["NAME"] whole: not inside a longer identifier,
+# and not followed by more lowercase words of a longer title. Sets hit to its position.
+HAS_AWK='function has(s,   n, i, off, b, rest) {
+	n = ENVIRON["NAME"]; off = 0
+	while ((i = index(substr(s, off + 1), n)) > 0) {
+		i += off; b = substr(s, i - 1, 1); rest = substr(s, i + length(n))
+		if ((i == 1 || b !~ /[A-Za-z0-9_]/) && rest !~ /^[A-Za-z0-9_]/ && rest !~ /^[ \t]+[a-z]/) { hit = i; return 1 }
+		off = i
+	}
+	return 0
 }'
 
 family() {
@@ -109,21 +113,29 @@ set_patterns() {
 # Print "start end is_test" per block, trailing blank lines left out. A block ends at the first later
 # non-blank line indented no deeper than its start: a closing line (`})`, `}`)
 # belongs to it in JS and Go, and in Python a closing bracket continues a
-# def's signature. A test that holds deeper tests (subtests) is a container,
-# not a test. A Python def nested in a test is part of the test.
+# def's signature. Lines inside a multi-line string, and comment lines, never end
+# a block. A test that holds deeper tests with literal names (subtests) is a
+# container, not a test; a subtest named at run time (a table-driven loop) is
+# part of its test. A Python def nested in a test is part of the test.
 blocks() {
 	BOUND="$BOUND" TEST="$TEST" FAM="$2" awk '
 		function ind(s) { match(s, /^[ \t]*/); return RLENGTH }
 		function flush(e) { if (s) print s, e, t; s = 0 }
 		{
 			py = (ENVIRON["FAM"] == "py")
+			wasin = instr
+			q = py ? gsub(/"""|\047\047\047/, "&") : gsub(/`/, "&")
+			if (q % 2) instr = !instr
+			if (wasin) { if ($0 !~ /^[ \t]*$/) lastnb = NR; next }
+			if ($0 ~ /^[ \t]*(#|\/\/)/) next
 			closing = ($0 ~ /^[ \t]*[)\]}]/)
 			if (s && NR > s && $0 !~ /^[ \t]*$/ && ind($0) <= si) {
 				if (py) { if (!closing) flush(lastnb) }
 				else if (closing) { flush(NR); next }
 				else flush(lastnb)
 			}
-			if ($0 ~ ENVIRON["BOUND"]) {
+			dyn = (s && t && ind($0) > si && $0 ~ ENVIRON["TEST"] && $0 !~ /[(][ \t]*["\047`]/)
+			if (!dyn && $0 ~ ENVIRON["BOUND"]) {
 				if (s && t && py) next
 				if (s && t && ind($0) > si && $0 ~ ENVIRON["TEST"]) t = 0
 				flush(lastnb); s = NR; si = ind($0); t = ($0 ~ ENVIRON["TEST"]) ? 1 : 0
@@ -152,7 +164,7 @@ find_test_line() {
 	' "$1"
 }
 
-# Lines of a block as logical statements: an assertion whose parentheses stay
+# Lines of a block as logical statements: an assertion (or an `expect(`) whose parentheses stay
 # open is joined with the lines that close it, and a line starting with `.`
 # joins the line before it. Comment lines are dropped.
 statements() {
@@ -162,7 +174,7 @@ statements() {
 		{
 			o = gsub(/[(]/, "(", $0); c = gsub(/[)]/, ")", $0)
 			if (buf != "") { buf = buf " " $0; depth += o - c; if (depth <= 0) { emit(buf); buf = "" } ; next }
-			if ($0 ~ ENVIRON["ASSERT"] && o > c) { buf = $0; depth = o - c; next }
+			if (($0 ~ ENVIRON["ASSERT"] || $0 ~ /(^|[^A-Za-z0-9_$.])(expect|Expect|Eventually|Consistently)[(]/) && o > c) { buf = $0; depth = o - c; next }
 			emit($0)
 		}
 		END { if (buf != "") emit(buf); if (pend != "") print pend }
@@ -218,10 +230,16 @@ for c in happy invalid limit error; do
 	[ -n "${seen_category[$c]:-}" ] || fail MATRIX "no '$c' row; add one, or an out row with the reason"
 done
 
-# A name ran when some output line holds it; it was skipped when every such line says so.
+# A name ran when some output line holds it; it was skipped when every such line
+# says so outside the name. Go's `=== RUN` lines precede the result and are not one.
 ran_state() {
 	NAME="$1" awk "$HAS_AWK"'
-		has($0) { seen = 1; if (tolower($0) !~ /skip|todo|pending|xfail/) ran = 1 }
+		has($0) {
+			l = substr($0, 1, hit - 1) substr($0, hit + length(ENVIRON["NAME"]))
+			if (l ~ /^[ \t]*=== (RUN|PAUSE|CONT|NAME)[ \t]/) next
+			seen = 1
+			if (tolower(l) !~ /(^|[^a-z0-9_])(skip|skipped|todo|pending|xfail|xfailed)([^a-z0-9_]|$)/) ran = 1
+		}
 		END { print (ran ? "ran" : seen ? "skipped" : "absent") }
 	' "$log"
 }
@@ -267,18 +285,18 @@ data_re='[.](json|ya?ml|toml|txt|md|snap|csv|tsv|xml|html?|css|svg|png|jpe?g|gif
 test_path_re='(^|/)(tests?|__tests__|spec)/|[.](test|spec)[.][cm]?[jt]sx?$|(^|/)test_[^/]*[.]py$|_test[.](py|go)$'
 
 # Changed line ranges of a file against the merge base, "start end" per line.
-changed_ranges() {
-	if ! git ls-files --error-unmatch -- "$1" >/dev/null 2>&1 || ! git cat-file -e "$merge_base:$1" 2>/dev/null; then
+changed_ranges() { # changed_ranges <path> <path at the merge base>
+	if ! git ls-files --error-unmatch -- "$1" >/dev/null 2>&1 || ! git cat-file -e "$merge_base:$2" 2>/dev/null; then
 		echo "1 999999999"; return
 	fi
-	gitq diff -U0 "$merge_base" -- "$1" | awk '/^@@/ {
+	gitq diff -U0 -M "$merge_base" -- "$2" "$1" | awk '/^@@/ {
 		split($3, p, ","); s = substr(p[1], 2); n = (p[2] == "" ? 1 : p[2])
 		print s, (n == 0 ? s : s + n - 1)
 	}'
 }
 
 # Judge each test block of a file that the matrix names or this change touched.
-check_file() { # check_file <file> <changed: 0|1>
+check_file() { # check_file <file> [its path at the merge base, when this change touched it]
 	local file="$1" fam start end is_test key label kind ranges="" touched rs re first
 	fam="$(family "$file")"
 	if [ -z "$fam" ]; then
@@ -286,7 +304,7 @@ check_file() { # check_file <file> <changed: 0|1>
 		return
 	fi
 	set_patterns "$fam"
-	[ "$2" = 1 ] && ranges="$(changed_ranges "$file")"
+	[ -n "${2:-}" ] && ranges="$(changed_ranges "$file" "$2")"
 	while read -r start end is_test; do
 		[ "$is_test" = 1 ] || continue
 		key="$file:$start"
@@ -310,10 +328,10 @@ check_file() { # check_file <file> <changed: 0|1>
 declare -A changed_test=() judge_files=()
 while IFS=$'\t' read -r st p1 p2; do
 	f="${p2:-$p1}"
-	[ -n "$f" ] && [ -f "$f" ] && [[ $f =~ $test_path_re ]] && changed_test[$f]=1
+	[ -n "$f" ] && [ -f "$f" ] && [[ $f =~ $test_path_re ]] && changed_test[$f]="$p1"
 done <<<"$changed_status"
 for f in "${!changed_test[@]}" "${!named_file[@]}"; do judge_files[$f]=1; done
-for f in "${!judge_files[@]}"; do check_file "$f" "${changed_test[$f]:-0}"; done
+for f in "${!judge_files[@]}"; do check_file "$f" "${changed_test[$f]:-}"; done
 
 # --- Coverage of changed source files -----------------------------------------
 lcov_lines() { # "found hit" for the path: its exact SF record, else the one SF ending in /path; "ambiguous" if several
