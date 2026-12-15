@@ -89,6 +89,7 @@ O Claude chama estas skills quando o assunto aparece, sem você digitar nada:
 | Comando | Para quê |
 | --- | --- |
 | `/architect` | Desenhar tipos e módulos antes do código |
+| `/pre-mortem` | Assumir que o plano aprovado já falhou, achar as causas prováveis e transformar cada uma em sonda, emenda ou critério de kill antes do código |
 | `/arena` | Várias soluções em paralelo, um juiz cego escolhe e enxerta o melhor |
 | `/interrogate` | Revisão adversarial, só sobrevive o que for provado rodando |
 | `/blast-radius` | O que esta mudança pode quebrar fora do diff |

@@ -1,0 +1,63 @@
+---
+name: pre-mortem
+description: "Assume an approved plan already shipped and failed, work backward to its likely causes, and turn each into an early signal plus a probe run now, a plan amendment, or a kill criterion. Use for /pre-mortem, 'pre-mortem this plan', or at the /xtack plan stop before the first edit."
+disable-model-invocation: true
+argument-hint: "[plan]"
+---
+
+# Pre-mortem
+
+Run this before any code exists. Picture the plan as shipped and failed, find out why, and change the plan or arm a tripwire while that is still cheap. The method follows Gary Klein, "Performing a Project Premortem" (Harvard Business Review, 2007): https://hbr.org/2007/09/performing-a-project-premortem
+
+How it differs from its neighbors: **interrogate** attacks code or a design that already exists and keeps only what a run proves. **blast-radius** finds what a concrete change breaks outside its diff. This skill works on a plan before the code, and it keeps an unproven cause as long as the cause names an early signal.
+
+## 1. Input
+
+The plan is one of these: the /xtack plan at stop 1, an **architect** sketch, or a plan the user wrote. With no plan, say so and stop. Read the files the plan names.
+
+## 2. Define failure
+
+Write one sentence: "The change shipped and failed." Then make the failure concrete from the plan's definition of done. The predicate came out false, a case the user named broke after merge, the work cost more than a bound you state, or the change was reverted. If the plan has no definition of done, write one. That is the first amendment.
+
+## 3. Two independent lists
+
+The author of a plan defends it, so a second voice writes its causes without seeing the author's list.
+
+- Spawn one `xtack-scout` with the plan, the failure sentence, and the brief below.
+- While it runs, write your own list. Do not read its answer before yours is done.
+- Merge the lists. A cause on both lists is one entry, marked as found by both.
+
+> This plan shipped and failed as described. Work backward and list the causes that most likely made it fail, at most eight. For each, name the element of the plan or the repository it hits (a step, a `file:line`, a dependency, an assumption), its category, and the first thing someone could observe that would show it early. Read the code the plan touches and cite `file:line`. Leave out any cause that would fit any plan. Categories: wrong premise, unmapped dependency, underestimated cost, weak verification, ambiguous scope, operations.
+
+The categories:
+
+- **Wrong premise.** A requirement, a data shape, or a library behavior the plan assumes and nobody checked.
+- **Unmapped dependency.** Code, an ordering, a service, data, a team, or a config that the plan affects without naming it.
+- **Underestimated cost.** Size, a missing test harness, slow CI, a review queue, a migration window.
+- **Weak verification.** The planned proof measures a proxy, or it cannot fail.
+- **Ambiguous scope.** A case the request leaves open that the plan decided without saying so.
+- **Operations.** Rollout, rollback, migration, flags, state outside the branch.
+
+## 4. Rank and cut
+
+Rate each cause on likelihood and on cost if it happens: high, medium, or low. Keep at most five, worst first. Drop a cause that names no element of this plan or repository. A cause with no observable signal is either dropped or listed as an accepted risk, with one line on why.
+
+## 5. Respond to each cause
+
+Each kept cause gets its early signal (a command, a number, a file, an event) and the plan step where the signal would first show. Then pick one response:
+
+- **Probe now** when a run of a few minutes settles it. Run it in a scratch directory, never in a tracked file, and paste the output. The cause becomes a fact: amend the plan or drop the cause.
+- **Amend** the plan when a cheap change removes the cause: a new step, a check, a different order, or a question for the operator.
+- **Kill criterion** when only the execution will tell. State the signal, the threshold, and the step where you check it. If it fires, stop that work and go back to the plan stop.
+
+Under /xtack, each kill criterion becomes a task-list item at its step. When one fires in a run with the stops lifted, stop the affected work and report it. Do not route around it.
+
+## Output
+
+- The failure sentence.
+- One table: cause, category, element hit, signal, where it shows, response, and who found it (author, scout, or both).
+- Each probe's command and output, verbatim.
+- The plan amendments, as a short diff of the plan.
+- The accepted risks, one line each.
+
+Under /xtack, show this at the plan stop with the amended plan, and wait for the go.

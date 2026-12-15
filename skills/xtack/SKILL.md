@@ -45,7 +45,7 @@ Three stops where the operator steers. At each one, show what you are about to d
 - each decision taken, with the alternative you rejected;
 - what stays unproven;
 - every action that would change state outside the branch (see stop 3);
-- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If you routed to **figure-it-out**, say so here and show its phase list as the plan.
+- the manual skills that would settle the decision you are least sure of, one line each on what it would settle. Offer only the ones that fit: **architect** for the shape, **interrogate** to attack the plan, **pre-mortem** to assume the plan failed and turn its likely causes into probes, amendments, and kill criteria, **arena** to compare implementations, **blast-radius** for effects outside the diff, **sharpen** or **in-your-own-words** when the ask itself is unclear. If you routed to **figure-it-out**, say so here and show its phase list as the plan.
 
 Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase plan skip this stop, because their reply is already the stop.
 
