@@ -9,4 +9,4 @@ The human supervises asynchronously. Agents must stay unblocked. Make reasonable
 - Irreversible actions (force-push, delete production data, send external messages) still require confirmation.
 - Reversible actions (write code, edit notes, split tasks) should proceed without blocking.
 - Product direction comes from the human. Execution should not block.
-- Under /xtack, the plan and send checkpoints are the operator's steering points, not blocks. Stop there. Between them, don't ask.
+- Under /xtack, the plan and send checkpoints are the operator's steering points, not blocks. Stop there. The questions of ambiguity-gate at the start of a run are a steering point too. Between these, don't ask.

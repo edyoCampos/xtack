@@ -17,7 +17,7 @@ For each doubt, search before you ask: the request itself, `CLAUDE.md` and `AGEN
 
 ## 2. Find the gaps
 
-Read the request for what a different reader would take another way. Name each gap in one line and give it a category. These come from Berry, Kamsties and Paech, plus the completeness and verifiability checks of ISO/IEC/IEEE 29148:
+Read the request for what a different reader would take another way. Name each gap in one line and give it a category. These come from Berry, Kamsties and Krieger, plus the completeness and verifiability checks of ISO/IEC/IEEE 29148:
 
 - **Vague.** A term with no measurable limit ("fast", "large", "soon").
 - **Reference.** A pronoun or a noun phrase that points to more than one thing.
@@ -33,9 +33,9 @@ For each gap, build two concrete readings and run the same example through both:
 
 - **High impact: ask.** Stop and put the question to the operator.
 - **Low impact with an obvious project default: declare.** State the assumption in one line and go on. Never silently.
-- **A fork a run can settle:** prototype it per the Prototype playbook and report what you observed. Do not ask.
+- **A fork a run can settle:** prototype it per `${CLAUDE_SKILL_DIR}/../xtack/playbooks/prototype.md` and report what you observed. Do not ask.
 
-A gap that is neither clearly high nor clearly low is high. Ask at most five questions. Rank them by cost of a wrong guess and drop the rest into declared assumptions.
+A gap that is neither clearly high nor clearly low is high. Each high-impact gap is its own short question, never bundled with another. Ask at most five, ranked by cost of a wrong guess. A high-impact gap past the fifth stays in the table as high impact and open, and goes under what stays unproven. Never label it low or declared.
 
 ## 4. Ask
 
@@ -46,9 +46,9 @@ One block, in the operator's language. Each question has:
 - lettered options, with your default marked;
 - why it matters, in one line.
 
-End with the reply shortcut: "answer with letters, or say `defaults` to proceed on the marked ones". Then stop. Do not diagnose, edit, or start any step that depends on an answer until the operator replies. A reply of `defaults`, or the operator naming assumptions to proceed on, ends the pause.
+End with the reply shortcut: "answer with letters, or say `defaults` to proceed on the marked ones". Then stop. Do not edit, and do not start any step that depends on an answer, until the operator replies. A reply of `defaults`, or the operator naming assumptions to proceed on, ends the pause.
 
-When no one can answer (the stops are lifted or the run is unattended), do not wait. For each high-impact gap, take the reading that is easiest to undo, mark the work that depends on it as unproven, and report it as an open question. Go on only with work it does not touch.
+When no one can answer (the stops are lifted or the run is unattended), do not wait and do not build on a guess. Report each high-impact gap as an open question, and write or commit no code that depends on how it is read. Go on with the work it does not touch: the parts of the task with no gap, and tests for what the request already fixes. Mark everything that rests on an open gap as unproven. When nothing is left that the gaps do not touch, stop and report the open questions as the result, not the task as done.
 
 ## Output
 
