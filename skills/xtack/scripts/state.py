@@ -31,6 +31,10 @@ from pathlib import Path
 STAGES = ["framing", "planning", "plan-stop", "implementing", "send-stop", "sent", "done"]
 EARLY = {"framing", "planning", "plan-stop"}
 APPEND = {"decisions", "skills_run"}
+# SessionStart stdout over 10,000 characters goes to a file and the context gets a 2,000-character
+# preview (https://code.claude.com/docs/en/hooks), so `show` stays under it and prints the pending question first.
+SHOW_LIMIT = 1900
+RECENT_DECISIONS = 5
 KEYS = {
     "task_id", "playbook", "stage", "plan", "pending_decision", "decisions", "assumptions",
     "skills_run", "files_changed", "next_steps", "scratch", "notes",
@@ -255,6 +259,11 @@ def cmd_show(root: Path) -> None:
         d, now_d = task.get("disk", {}), disk(root)
         plan = task.get("plan")
         out.append(f"xtack checkpoint: task {task['task_id']} ({task['playbook']}), stage {task['stage']}, saved {task['updated_at']}.")
+        pd = task.get("pending_decision")
+        if pd:
+            out.append(f"PENDING DECISION, awaiting {pd['awaiting']} ({pd['type']}): {pd['question']}")
+            out.append(f"Offered: {', '.join(pd['offered'])}.")
+            out.append("Resume rule: ask this question again, in these words, and wait. Do not replan and do not start the implementation.")
         if plan:
             out.append(f"Plan: {plan} ({'on disk' if (root / plan).exists() or Path(plan).exists() else 'MISSING'}).")
         out.append(f"Disk: branch {task.get('branch') or '?'}, HEAD {now_d['head']} (saved {d.get('head')}), {now_d['dirty']} dirty, {'?' if now_d['ahead'] is None else now_d['ahead']} ahead of base.")
@@ -265,20 +274,21 @@ def cmd_show(root: Path) -> None:
             out.append("MISMATCH: the stage says no code was changed, and the disk shows changes. Ask the operator which is true.")
         for s in task.get("skills_run", []):
             out.append(f"Already run, do not rerun: {s.get('skill')} ({s.get('at', '')}): {s.get('summary', '')} -> {s.get('findings', 'no file')}")
-        for dec in task.get("decisions", []):
+        decisions = task.get("decisions", [])
+        if len(decisions) > RECENT_DECISIONS:
+            out.append(f"({len(decisions) - RECENT_DECISIONS} earlier decisions are in .xtack/state.json)")
+        for dec in decisions[-RECENT_DECISIONS:]:
             out.append(f"Decided: {dec}")
-        pd = task.get("pending_decision")
-        if pd:
-            out.append(f"PENDING DECISION, awaiting {pd['awaiting']} ({pd['type']}): {pd['question']}")
-            out.append(f"Offered: {', '.join(pd['offered'])}.")
-            out.append("Resume rule: ask this question again, in these words, and wait. Do not replan and do not start the implementation.")
-        elif task.get("next_steps"):
+        if not pd and task.get("next_steps"):
             out.append("Next steps: " + "; ".join(task["next_steps"]))
         if task.get("scratch"):
             out.append(f"Scratch directory (may be gone): {task['scratch']}")
     for t in state.get("paused", []):
         out.append(f"Paused task {t['task_id']} ({t['playbook']}, stage {t['stage']}): resume with state.py resume {t['task_id']}.")
-    print("\n".join(out))
+    text = "\n".join(out)
+    if len(text) > SHOW_LIMIT:
+        text = text[:SHOW_LIMIT] + "\n[cut: read .xtack/state.json for the rest]"
+    print(text)
 
 
 def cmd_check(root: Path) -> None:

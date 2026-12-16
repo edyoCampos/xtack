@@ -50,4 +50,15 @@ $ST show | grep -q 'Paused task D' && no "finished task offered for resume" || o
 Y=$(mktemp -d "$W/s-XXXX"); git init -q "$Y"
 o=$(cd "$Y" && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m i && echo '{"task_id":"sent1","playbook":"feature","stage":"sent","pending_decision":null,"next_steps":["PR open; wait for reviewer"]}' | $ST save >/dev/null && $ST show)
 echo "$o" | grep -q 'task sent1' && echo "$o" | grep -q 'stage sent' && echo "$o" | grep -q 'Next steps: PR open; wait for reviewer' && ok "show surfaces an active task at stage sent with no pending decision" || no "show hides an active task without a pending decision"
+
+# long decisions list: the injected text stays under the 2000-char preview and keeps the pending question first
+L=$(mktemp -d "$W/l-XXXX"); git init -q "$L"
+(cd "$L" && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m i && python3 - <<'PY' | $ST save >/dev/null
+import json
+print(json.dumps({"task_id":"long1","playbook":"feature","stage":"plan-stop","decisions":["decision %d %s" % (i, "x"*300) for i in range(60)],"pending_decision":{"type":"offer-manual-skills","offered":["interrogate"],"question":"PERGUNTA-EXATA-LONGA?","awaiting":"operator"}}))
+PY
+)
+o=$(printf '{"hook_event_name":"SessionStart","source":"clear","cwd":"%s"}' "$L" | $H | python3 -c 'import json,sys;print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])')
+[ "${#o}" -le 2000 ] && ok "SessionStart text with 60 long decisions is at most 2000 chars" || no "SessionStart text is ${#o} chars"
+echo "$o" | grep -qF 'PERGUNTA-EXATA-LONGA?' && ok "pending question survives a long decisions list" || no "pending question lost"
 exit $fail
