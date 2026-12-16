@@ -45,4 +45,9 @@ $ST show | grep -q corrupt && ok "show reports a corrupt file" || no "show corru
 echo '{"task_id":"C","playbook":"feature","stage":"framing"}' | $ST save >/dev/null 2>&1; ls .xtack | grep -q corrupt && ok "save moves a corrupt file aside and recovers" || no "no recovery"
 echo '{"task_id":"D","playbook":"feature","stage":"done"}' | $ST save >/dev/null; echo '{"task_id":"E","playbook":"feature","stage":"framing"}' | $ST save >/dev/null
 $ST show | grep -q 'Paused task D' && no "finished task offered for resume" || ok "finished task is not offered for resume"
+
+# active task at stage sent, no pending decision: show must still surface it
+Y=$(mktemp -d "$W/s-XXXX"); git init -q "$Y"
+o=$(cd "$Y" && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m i && echo '{"task_id":"sent1","playbook":"feature","stage":"sent","pending_decision":null,"next_steps":["PR open; wait for reviewer"]}' | $ST save >/dev/null && $ST show)
+echo "$o" | grep -q 'task sent1' && echo "$o" | grep -q 'stage sent' && echo "$o" | grep -q 'Next steps: PR open; wait for reviewer' && ok "show surfaces an active task at stage sent with no pending decision" || no "show hides an active task without a pending decision"
 exit $fail

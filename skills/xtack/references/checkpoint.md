@@ -39,7 +39,7 @@ Fields: `task_id`, `playbook`, `stage` (framing, planning, plan-stop, implementi
 On `/xtack` in a repository with `.xtack/state.json`, and on "resume" or "continue", run `state.py show` before anything else. A SessionStart hook may already have put the same text in your context. Then:
 
 - With a `pending_decision`: say where the plan is, name what was offered, and ask the stored `question` again in the same words. Wait. Do not replan and do not start the implementation.
-- Without one: name the stage and the first next step, and continue from it. Do not rerun the work in `skills_run`.
+- Without one: name the stage and the first next step, then ask whether to continue, pause, or start a new task. Do not rerun the work in `skills_run`.
 - The stage comes from the disk as much as from the field. `show` prints STALE or MISMATCH when the branch or tree moved after the last save. Then read `git log` and `git status`, and ask the operator which is true before you act.
 - A paused task is listed. Resume it only when the operator picks it.
 
