@@ -43,4 +43,6 @@ echo '{"task_id":"B","playbook":"bug-fix","stage":"planning"}' | $ST save >/dev/
 echo '{trunc' >.xtack/state.json; ev PreCompact ',"trigger":"manual"' | $H 2>&1 | grep -q 'corrupt' && ok "corrupt state.json named in the block message" || no "corrupt message"
 $ST show | grep -q corrupt && ok "show reports a corrupt file" || no "show corrupt"
 echo '{"task_id":"C","playbook":"feature","stage":"framing"}' | $ST save >/dev/null 2>&1; ls .xtack | grep -q corrupt && ok "save moves a corrupt file aside and recovers" || no "no recovery"
+echo '{"task_id":"D","playbook":"feature","stage":"done"}' | $ST save >/dev/null; echo '{"task_id":"E","playbook":"feature","stage":"framing"}' | $ST save >/dev/null
+$ST show | grep -q 'Paused task D' && no "finished task offered for resume" || ok "finished task is not offered for resume"
 exit $fail

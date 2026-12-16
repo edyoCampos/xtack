@@ -95,7 +95,7 @@ def procs(root: Path, names: set[str]) -> list[tuple[int, str, str]]:
             continue
         pid, args = int(parts[0]), parts[2]
         prog = os.path.basename(args.split()[0])
-        if prog not in names:
+        if not any(prog == n or (prog.startswith(n) and prog[len(n):].replace(".", "").isdigit()) for n in names):
             continue
         try:
             cwd = os.readlink(f"/proc/{pid}/cwd")

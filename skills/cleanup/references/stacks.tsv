@@ -11,7 +11,7 @@ Gemfile	runtime	ruby,rails,puma,bundle,sidekiq	Ruby
 pom.xml	runtime	java,mvn	Java, Maven
 build.gradle*	runtime	java,gradle	Java, Gradle
 Cargo.toml	runtime	cargo	Rust
-docker-compose*.yml	compose	docker-compose.yml	services come from the file
+docker-compose*.y*ml	compose	docker-compose.yml	services come from the file
 compose*.y*ml	compose	compose.yaml	services come from the file
 supabase/config.toml	stop	supabase stop	local stack of a dedicated CLI, keeps its data; add a row for any other CLI the project uses
 supabase/config.toml	discard	supabase stop --no-backup	the same stop, deleting its local data

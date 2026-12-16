@@ -80,6 +80,13 @@ python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop' >/dev/null
 grep -qx 'supabase stop' "$W/calls.log" && ok "B: dedicated stop command ran, keeps data" || no "B: stop cmd"
 grep -q '^docker' "$W/calls.log" && no "B: docker touched without compose" || ok "B: docker untouched"
 
+# versioned interpreter and a .yaml compose name
+cd "$W/appB"; cp /bin/true /dev/null; (bash -c 'exec -a python3.14 sleep 300' & echo $! >>"$W/pids"); sleep 0.3
+python3 "$here/cleanup.py" report | grep -q 'python3.14' && ok "B: versioned interpreter listed" || no "B: python3.14 not listed"
+printf 'services: {}\n' >docker-compose.yaml
+python3 "$here/cleanup.py" report | grep -q 'compose docker-compose.yaml' && ok "B: .yaml compose file recognized" || no "B: .yaml compose"
+rm docker-compose.yaml
+
 # Stack C: nothing recognizable
 mkrepo "$W/appC"; cd "$W/appC"; : >Procfile
 python3 "$here/cleanup.py" report | grep -q 'stack not recognizable' && ok "C: unknown stack -> list and ask" || no "C: unknown"

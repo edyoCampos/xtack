@@ -206,7 +206,8 @@ def save_locked(root: Path, patch: dict) -> None:
     wanted = patch.get("task_id")
     if task and task["task_id"] != wanted:
         task["updated_at"] = now()
-        state["paused"].append(task)
+        if task.get("stage") != "done":
+            state["paused"].append(task)
         task = None
     if task is None:
         task = next((t for t in state["paused"] if t["task_id"] == wanted), None)
@@ -307,7 +308,8 @@ def cmd_pause(root: Path) -> None:
 def pause_locked(root: Path) -> None:
     state = load(root)
     if state["active"]:
-        state["paused"].append(state["active"])
+        if state["active"].get("stage") != "done":
+            state["paused"].append(state["active"])
         state["active"] = None
         write(root, state)
 
