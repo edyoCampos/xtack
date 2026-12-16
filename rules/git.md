@@ -9,6 +9,6 @@
 - Delete only with `git branch -d`, never `-D`, and show what will go first. Never delete main, master, develop, or a branch with unpushed or uncommitted work.
 - Make small commits as you go, in the project's commit convention. History is not reshaped afterward.
 - If the branch belongs to someone else, confirm with the user before pushing.
-- Scratch files go in `/tmp`, never inside the repository.
+- Scratch files go in the run's scratch directory, never inside the repository. See `rules/scratch.md`.
 
 A hook (`hooks/no-history-rewrite.py`) blocks rebase, hard reset, amend, force-push, `branch -D`, and PR merge commands. Rule and hook hold in every repo.

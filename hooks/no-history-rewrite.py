@@ -29,11 +29,34 @@ def strip_heredocs(command: str) -> str:
     return "\n".join(out)
 
 
+def strip_comments(command: str) -> str:
+    """Drop `#` comments outside quotes and keep the newline, which separates the next command."""
+    out, quote, i = [], "", 0
+    while i < len(command):
+        c = command[i]
+        if c == "\\" and quote != "'":
+            out.append(command[i:i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = "" if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "#" and (i == 0 or command[i - 1] in " \t\n;&|()"):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def simple_commands(command: str) -> list[list[str]]:
     """Split on shell operators outside quotes, so quoted text stays one word."""
-    lex = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=";&|()<>\n")
+    lex = shlex.shlex(strip_comments(strip_heredocs(command)), posix=True, punctuation_chars=";&|()<>\n")
     lex.whitespace = " \t\r"
     lex.whitespace_split = True
+    lex.commenters = ""
     try:
         tokens = list(lex)
     except ValueError:

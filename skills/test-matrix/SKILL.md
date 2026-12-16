@@ -15,7 +15,7 @@ The matrix covers the behavior this change adds or alters, and nothing else. Nam
 
 ## 2. Capture base coverage
 
-Before the first edit, if the project has a coverage command, run it and save its lcov output in the run's scratch directory as the base. Most runners write lcov or convert to it: Jest and Vitest (`--coverage` with the lcov reporter), c8 and nyc, `coverage lcov` for Python, `cargo llvm-cov --lcov`, and Go through a converter. With no coverage tool, skip this step. The gate reports coverage as unmeasured.
+Before the first edit, if the project has a coverage command, run it and save its lcov output in the run's scratch directory (`rules/scratch.md`) as the base. Most runners write lcov or convert to it: Jest and Vitest (`--coverage` with the lcov reporter), c8 and nyc, `coverage lcov` for Python, `cargo llvm-cov --lcov`, and Go through a converter. With no coverage tool, skip this step. The gate reports coverage as unmeasured.
 
 ## 3. Build the matrix
 

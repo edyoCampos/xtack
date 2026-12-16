@@ -15,7 +15,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
 3. Pick the runners. By default, three `xtack-worker` seats: two with `model: "opus"` and one on the worker's default model (sonnet). All seats are Claude models, so diversity comes from lenses too. After the identical task, give each seat one different lens line: "Favor the smallest API and the fewest moving parts.", "Favor the most explicit domain model and types.", "Favor robustness under failure, retries, and concurrency.". Spawn more seats for more design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Set each seat's `effort` per the Subagents section of the **xtack** skill (`${CLAUDE_SKILL_DIR}/../xtack/SKILL.md`).
-4. Give each candidate its own output location (spawn it with `isolation: "worktree"` when it edits the repo, otherwise a scratch folder such as `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle.
+4. Give each candidate its own output location (spawn it with `isolation: "worktree"` when it edits the repo, otherwise a folder `candidate-<n>/` in the run's scratch directory (`rules/scratch.md`)), per the **separate-before-serializing-shared-state** principle.
 
 ## Phase B: Fan out
 

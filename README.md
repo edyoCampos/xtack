@@ -165,6 +165,29 @@ Numa máquina nova, depois do `./link.sh`, acrescente ao `~/.claude/settings.jso
 }
 ```
 
+## Estado da execução, scratch e limpeza
+
+**Estado que sobrevive a `/clear`.** O modelo, no `/xtack`, grava `.xtack/state.json` na raiz do projeto em cada gatilho do fluxo (`skills/xtack/references/checkpoint.md`): ao fechar o plano, **antes** de oferecer `interrogate`, `blast-radius` ou outra skill manual (com a pergunta exata em `pending_decision`), ao receber a resposta, ao fechar implementação e envio, e antes de sugerir `/clear` ou `/compact`. Os achados de cada skill manual vão para `.xtack/artifacts/<tarefa>/` e ficam listados em `skills_run`, para não rodar de novo. Quem digita `/xtack` numa sessão nova recebe a pendência de volta e a mesma pergunta, sem replanejar. O `.xtack/` fica fora do git (`.git/info/exclude`).
+
+A garantia tem duas camadas. Os saves com significado (`stage`, `decisions`, próximos passos) são regra de prompt: dependem de o modelo cumprir. Os hooks `PostToolUse`, `PostToolUseFailure` e `UserPromptSubmit` anotam sozinhos, em `observed`, commit, push, troca de branch, escrita no PR e a resposta a uma pergunta pendente (até 200 caracteres do que você digitou, só em disco local), sem marcar o checkpoint como atual. Com o hook `hooks/xtack-state.py`, o harness faz o que o modelo não consegue pular: o `SessionStart` injeta o estado ao abrir, limpar, compactar ou retomar; o `PreCompact` bloqueia um `/compact` manual enquanto o checkpoint estiver velho; o `SessionEnd` não consegue bloquear o `/clear` (limite da plataforma), então deixa um aviso que a sessão seguinte mostra. Um `/clear` digitado nunca é barrado. A oferta já está em disco antes de ser feita, e é isso que o torna seguro.
+
+**Scratch.** `rules/scratch.md`: arquivos descartáveis vão para um diretório `mktemp -d` fora do repositório. O que uma retomada precisa vai para `.xtack/artifacts/`. Nada de temporário na árvore do projeto.
+
+**Limpeza.** A skill manual `/cleanup` descobre a stack do projeto (passo 0), lista o que sobrou (processos, serviços locais, worktrees em temp, branches mescladas, pastas de scratch) e só remove o que você nomeia. Não conhece nenhuma stack no código: marcadores, nomes de processo e comandos de parada ficam em `skills/cleanup/references/stacks.tsv`. Nunca mata por nome, nunca usa `branch -D` ou `--force`, nunca reseta banco.
+
+```json
+"hooks": {
+  "SessionStart": [{ "hooks": [{ "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/xtack/xtack-state.py\"" }] }],
+  "SessionEnd":   [{ "hooks": [{ "type": "command", "timeout": 5, "command": "python3 -I \"$HOME/.claude/hooks/xtack/xtack-state.py\"" }] }],
+  "PreCompact":   [{ "hooks": [{ "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/xtack/xtack-state.py\"" }] }],
+  "PostToolUse":        [{ "matcher": "Bash", "hooks": [{ "type": "command", "timeout": 10, "command": "python3 -I \"$HOME/.claude/hooks/xtack/xtack-state.py\"" }] }],
+  "PostToolUseFailure": [{ "matcher": "Bash", "hooks": [{ "type": "command", "timeout": 10, "command": "python3 -I \"$HOME/.claude/hooks/xtack/xtack-state.py\"" }] }],
+  "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "timeout": 10, "command": "python3 -I \"$HOME/.claude/hooks/xtack/xtack-state.py\"" }] }]
+}
+```
+
+(Junte essas seis chaves ao bloco `hooks` acima.)
+
 ## Extras
 
 Ficam fora da instalação padrão. Para ligar: `./link.sh extras/<nome>`.

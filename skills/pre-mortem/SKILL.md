@@ -23,7 +23,7 @@ Write the failure as one concrete sentence, taken from the plan's definition of 
 
 The author of a plan defends it, so a second voice writes its causes without seeing the author's list.
 
-- Write your own list first, to a file in the run's scratch directory. It is the record that the lists were independent.
+- Write your own list first, to a file in the run's scratch directory (`rules/scratch.md`). It is the record that the lists were independent.
 - Then spawn one `xtack-scout` with the plan, the failure sentence, and the brief below, in the foreground (the Agent tool's background option off), so its answer comes back before you go on. Do not end your turn to wait for it. Never pass it your list.
 - Merge the lists. A cause on both lists is one entry, marked as found by both.
 

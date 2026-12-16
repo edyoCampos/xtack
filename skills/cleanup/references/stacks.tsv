@@ -1,0 +1,19 @@
+# marker (glob at repo root)	kind	value	note
+# runtime: value = process names this stack starts (comma list). Matched against the command's program name.
+# stop: value = command that stops a disposable local service this marker defines, keeping its data.
+# discard: value = the stop command that also deletes the data. Needs --discard-data.
+# compose: value = compose file. The project name comes from the file or the folder.
+package.json	runtime	node,vite,playwright,next,webpack,esbuild,tsx,nodemon,npm,pnpm,yarn,bun,deno	JavaScript or TypeScript
+pyproject.toml	runtime	python,python3,uvicorn,gunicorn,flask,celery,pytest,uv	Python
+requirements.txt	runtime	python,python3,uvicorn,gunicorn,flask,celery,pytest	Python
+go.mod	runtime	go	Go
+Gemfile	runtime	ruby,rails,puma,bundle,sidekiq	Ruby
+pom.xml	runtime	java,mvn	Java, Maven
+build.gradle*	runtime	java,gradle	Java, Gradle
+Cargo.toml	runtime	cargo	Rust
+docker-compose*.y*ml	compose	docker-compose.yml	services come from the file
+compose*.y*ml	compose	compose.yaml	services come from the file
+supabase/config.toml	stop	supabase stop	local stack of a dedicated CLI, keeps its data; add a row for any other CLI the project uses
+supabase/config.jsonc	stop	supabase stop	local stack of a dedicated CLI, keeps its data; add a row for any other CLI the project uses
+supabase/config.toml	discard	supabase stop --no-backup	the same stop, deleting its local data
+supabase/config.jsonc	discard	supabase stop --no-backup	the same stop, deleting its local data

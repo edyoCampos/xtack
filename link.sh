@@ -30,7 +30,7 @@ done
 link "$repo/agents" "$home/agents/xtack"
 link "$repo/rules" "$home/rules/xtack"
 mkdir -p "$home/hooks" && link "$repo/hooks" "$home/hooks/xtack"
-for h in no-ai-attribution no-history-rewrite; do
+for h in no-ai-attribution no-history-rewrite xtack-state; do
 	grep -q "$h" "$home/settings.json" 2>/dev/null ||
 		echo "warn: hook $h is not registered in $home/settings.json; see README (Hooks)" >&2
 done
