@@ -13,9 +13,10 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 
 1. Load the **xtack-principles** skill. It indexes the principles every decision below rests on.
 2. Read the project's instruction files that apply: `CLAUDE.md` and `AGENTS.md` at the repo root and in each folder the task touches. Their layer and placement rules decide where new code goes, ahead of your own taste.
-3. Restate the user's goal and the smallest change that meets it. Open each agent brief, the PR's opening paragraph, and the final report with the goal.
+3. If `.xtack/state.json` exists in the repository, or the operator says resume or continue, read `${CLAUDE_SKILL_DIR}/references/checkpoint.md` and follow Resuming before anything else. Otherwise read its Triggers: from here on you write the run state at each trigger without being asked. Temporary files follow the scratch rule (`rules/scratch.md`): disposable ones in the run's scratch directory, never in the repository, and what a resume needs in `.xtack/artifacts/<task-id>/`.
+4. Restate the user's goal and the smallest change that meets it. Open each agent brief, the PR's opening paragraph, and the final report with the goal.
    If the ask leaves a rule, a limit, or an edge case open, read `${CLAUDE_SKILL_DIR}/../ambiguity-gate/SKILL.md` and follow it before the diagnosis. Do this also when the stops are lifted or no one will answer: the gate then reports the gap as open and never builds on a guess. Its questions may be asked before stop 1. With no stop 1, its table goes in the reply.
-4. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
+5. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
 
 ## Non-negotiables
 
@@ -54,6 +55,8 @@ Investigation, Runtime forensics, Trace forensics, Prototype, and Multi-phase pl
 **2. Send, before anything leaves the machine.** Before the run's first push, PR, comment, review reply, ticket write, or repository creation, show exactly what goes out: the branch and its commits, the PR title and body, or the comment text. When the run built a test matrix, run its **test-matrix** sabotage and gate before that first push and show their output, also when this stop is lifted. PR text always comes from `playbooks/opening-a-pr.md`, which reads the project's own template first, even when the operator asks only to see it. After the go, later sends of the same kind in the same run proceed, and the reply lists them. A send of a new kind stops again.
 
 **3. Outside the branch, before it changes.** Git restores the branch's files, and nothing else. Before any action that changes other state, get the operator's go for that action by name. Such state includes a database (reset, migration down, seed over existing rows), containers and volumes, files outside the repository, global config or global installs, other worktrees and branches, services the operator left running, and caches other projects share. List the actions you foresee at the plan stop. One that comes up later stops the run there. A backup does not replace the go. State this run created itself, such as its scratch directory or a container it started, is exempt. Prefer an isolated copy you create over shared state: then no stop is needed.
+
+**Checkpoint and /clear.** Write the run state at each trigger of `references/checkpoint.md`, with the question saved before you ask it. Suggest a /clear or /compact only after `state.py check` passes.
 
 **Lifting the stops.** A session override (see Autonomy) lifts stops 1 and 2. The Autonomous run, Autopilot-full, and Autopilot-stack playbooks run without them, because the operator started them to be away. Stop 3 lifts only for an action the operator named. Unattended, skip that action, use an isolated copy, or report it open.
 

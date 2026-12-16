@@ -28,7 +28,7 @@ Update `<branch>` with what entered `<base>` (usually `develop`), safely. Argume
 - Never checkout or commit directly on `<base>`, stage, or main.
 - Delete nothing without first showing what would be deleted.
 - If `<branch>` belongs to someone else, stop and confirm with the user before the push.
-- Scratch files only in `/tmp`, never inside the repository.
+- Scratch files only in the run's scratch directory (`rules/scratch.md`), never inside the repository.
 
 ## 1. Check the state
 

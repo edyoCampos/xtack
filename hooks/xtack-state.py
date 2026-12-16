@@ -1,0 +1,69 @@
+"""Hook for the /xtack run state: SessionStart, SessionEnd, PreCompact.
+
+Registered by the user in settings.json (README, Hooks). Outside a repository with
+`.xtack/state.json` it does nothing, except one warning after /clear.
+  SessionStart (startup|resume|clear|compact): print the resume text as context.
+  SessionEnd:   on /clear, note in `.xtack/warn` when the last checkpoint is stale or a
+                /xtack run left none. The hook cannot block /clear
+                (https://code.claude.com/docs/en/hooks).
+  PreCompact:   a manual /compact is blocked while the checkpoint is stale. An automatic
+                one is never blocked. The resume text goes to the compaction summary.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+STATE = Path(__file__).resolve().parent.parent / "skills" / "xtack" / "scripts" / "state.py"
+
+
+def run(root: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", str(STATE), *args, "--root", root], capture_output=True, text=True, timeout=10)
+
+
+def used_xtack(transcript: str) -> bool:
+    try:
+        return "<command-name>/xtack</command-name>" in Path(transcript).read_text(errors="ignore")
+    except OSError:
+        return False
+
+
+def main() -> None:
+    ev = json.load(sys.stdin)
+    cwd = ev.get("cwd") or os.getcwd()
+    name = ev.get("hook_event_name")
+    top = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or cwd
+    state_file = Path(top) / ".xtack" / "state.json"
+    warn = Path(top) / ".xtack" / "warn"
+
+    if name == "SessionEnd" and ev.get("reason") == "clear":
+        msg = ""
+        if state_file.exists():
+            r = run(top, "check")
+            msg = r.stdout.strip() and "the last checkpoint was stale at /clear: " + r.stdout.strip()
+        elif used_xtack(ev.get("transcript_path", "")):
+            msg = "/xtack ran in the cleared session and no checkpoint exists"
+        if msg:
+            warn.parent.mkdir(parents=True, exist_ok=True)
+            warn.write_text(msg + f". The cleared session is at {ev.get('transcript_path', 'unknown')} (resume it with /resume).\n")
+    elif name == "SessionStart":
+        parts = []
+        if warn.exists():
+            parts.append("WARNING: " + warn.read_text().strip())
+            warn.unlink()
+        if state_file.exists():
+            parts.append(run(top, "show").stdout.strip())
+        text = "\n".join(p for p in parts if p)
+        if text:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
+    elif name == "PreCompact" and state_file.exists():
+        stale = run(top, "check")
+        if ev.get("trigger") == "manual" and stale.returncode == 1:
+            print("Checkpoint is stale: " + stale.stdout.strip() + ". Save it with state.py save, then run /compact again.", file=sys.stderr)
+            sys.exit(2)
+        print(run(top, "show").stdout.strip())
+
+
+if __name__ == "__main__":
+    main()
