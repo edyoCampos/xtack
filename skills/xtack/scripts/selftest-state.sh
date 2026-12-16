@@ -111,4 +111,13 @@ echo '{"task_id":"a","stage":"sent"}' | $ST save >/dev/null; seen | grep -q 'pod
 echo '{"task_id":"a","pending_decision":null,"decisions":["sim"]}' | $ST save >/dev/null; [ -z "$(seen)" ] && ok "reply cleared once the decision is saved" || no "reply survives the answer"
 prompt 'outra coisa'; [ -z "$(seen)" ] && ok "prompt without a pending question not recorded" || no "prompt recorded"
 
+# a checkpoint saved before `upstream` existed still records the push
+git push -q -u origin feat 2>/dev/null; echo '{"task_id":"a","pending_decision":null}' | $ST save >/dev/null
+python3 - <<'PY'
+import json
+s=json.load(open(".xtack/state.json")); del s["active"]["disk"]["upstream"]; json.dump(s,open(".xtack/state.json","w"))
+PY
+git commit -q --allow-empty -m third; git push -q; tool 'git push'
+seen | grep -q '^pushed origin/feat' && ok "push recorded on a checkpoint without upstream" || no "push lost on an old checkpoint"
+
 exit $fail

@@ -354,7 +354,7 @@ def cmd_observe(root: Path) -> None:
                 new.append(("branch", branch, f"branch changed to {branch or 'a detached HEAD'}"))
             if head != last("commit", d.get("head", head)):
                 new.append(("commit", head, f"commit {head} {git(root, 'log', '-1', '--format=%s')[:80]}"))
-            if upstream and upstream == head and upstream != last("push", d.get("upstream", upstream)):
+            if upstream and upstream == head and upstream != last("push", d.get("upstream", "")):
                 new.append(("push", upstream, f"pushed {git(root, 'rev-parse', '--abbrev-ref', '@{upstream}')} at {upstream}"))
             cmd = ev.get("command", "")
             if PR_WRITE.search(cmd):
