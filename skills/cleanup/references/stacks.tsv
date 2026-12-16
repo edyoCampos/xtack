@@ -14,4 +14,6 @@ Cargo.toml	runtime	cargo	Rust
 docker-compose*.y*ml	compose	docker-compose.yml	services come from the file
 compose*.y*ml	compose	compose.yaml	services come from the file
 supabase/config.toml	stop	supabase stop	local stack of a dedicated CLI, keeps its data; add a row for any other CLI the project uses
+supabase/config.jsonc	stop	supabase stop	local stack of a dedicated CLI, keeps its data; add a row for any other CLI the project uses
 supabase/config.toml	discard	supabase stop --no-backup	the same stop, deleting its local data
+supabase/config.jsonc	discard	supabase stop --no-backup	the same stop, deleting its local data

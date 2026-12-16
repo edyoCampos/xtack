@@ -80,6 +80,15 @@ python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop' >/dev/null
 grep -qx 'supabase stop' "$W/calls.log" && ok "B: dedicated stop command ran, keeps data" || no "B: stop cmd"
 grep -q '^docker' "$W/calls.log" && no "B: docker touched without compose" || ok "B: docker untouched"
 
+# Stack D: what `supabase init` 3.6.0+ writes, config.jsonc and no config.toml
+: >"$W/calls.log"
+mkrepo "$W/appD"; cd "$W/appD"; mkdir supabase; printf '{\n  // local stack\n  "project_id": "appD"\n}\n' >supabase/config.jsonc
+out=$(python3 "$here/cleanup.py" report)
+echo "$out" | grep -q 'recognized markers: supabase/config.jsonc' && ok "D: config.jsonc marker found" || no "D: $(echo "$out" | grep 'recognized markers')"
+python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop --no-backup' | grep -q 'needs --discard-data' && ok "D: data-discarding stop refused without the flag" || no "D: discard guard"
+python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop' >/dev/null
+grep -qx 'supabase stop' "$W/calls.log" && ok "D: stop command ran, keeps data" || no "D: stop cmd"
+
 # versioned interpreter and a .yaml compose name
 cd "$W/appB"; cp /bin/true /dev/null; (bash -c 'exec -a python3.14 sleep 300' & echo $! >>"$W/pids"); sleep 0.3
 python3 "$here/cleanup.py" report | grep -q 'python3.14' && ok "B: versioned interpreter listed" || no "B: python3.14 not listed"
