@@ -73,4 +73,42 @@ for bad in '{"skill":"interrogate","summary":"s","path":"a.md"}' '{"skill":"inte
   echo "{\"task_id\":\"br\",\"skills_run\":[$bad]}" | $ST save --root "$B" >/dev/null 2>&1 && no "accepted $bad" || ok "refused $bad"
 done
 
+# gatilho 4: implementing never goes straight to done, even with nothing to send
+G=$(mktemp -d "$W/g-XXXX"); git init -q -b main "$G"
+save() { echo "$1" | $ST save --root "$G" >/dev/null 2>&1; }
+save '{"task_id":"g4","playbook":"feature","stage":"implementing"}'
+save '{"task_id":"g4","stage":"done"}' && no "implementing -> done accepted" || ok "implementing -> done refused"
+save '{"task_id":"g4","stage":"send-stop"}'; save '{"task_id":"g4","stage":"done"}' && ok "send-stop -> done accepted" || no "send-stop -> done refused"
+save '{"task_id":"g5","playbook":"feature","stage":"implementing"}'; save '{"task_id":"other","playbook":"feature","stage":"framing"}'
+save '{"task_id":"g5","stage":"done"}' && no "paused implementing -> done accepted" || ok "paused implementing -> done refused"
+
+# the hooks record what happened after the checkpoint, with no save from the model
+A=$(mktemp -d "$W/a-XXXX"); git init -q -b main "$A.origin" --bare; git init -q -b main "$A"; cd "$A"
+git config user.email t@t; git config user.name t; git commit -q --allow-empty -m init; git remote add origin "$A.origin"; git push -q -u origin main
+tool() { printf '{"hook_event_name":"%s","cwd":"%s","tool_name":"Bash","tool_input":{"command":"%s"}}' "${2:-PostToolUse}" "$A" "$1" | $H; }
+prompt() { printf '{"hook_event_name":"UserPromptSubmit","cwd":"%s","prompt":"%s"}' "$A" "$1" | $H; }
+seen() { python3 -c 'import json;print("\n".join(o["what"] for o in json.load(open(".xtack/state.json"))["active"].get("observed",[])))'; }
+echo '{"task_id":"a","playbook":"feature","stage":"sent"}' | $ST save >/dev/null
+before=$(grep -E '"(updated_at|hash)"' .xtack/state.json)
+tool 'ls'; [ -z "$(seen)" ] && ok "nothing observed when nothing changed" || no "false observation"
+git commit -q --allow-empty -m "second change"; tool 'git commit'
+seen | grep -q 'commit .*second change' && ok "commit recorded without a save" || no "commit not recorded"
+tool 'ls'; [ "$(seen | grep -c 'second change')" = 1 ] && ok "commit recorded once" || no "commit recorded twice"
+git push -q; tool 'git push && false' PostToolUseFailure
+seen | grep -q '^pushed origin/main' && ok "push recorded, also when the command then fails" || no "push not recorded"
+tool 'gh api -X PATCH repos/o/r/pulls/5 -F body=@b.md'; seen | grep -q '^PR write command' && ok "PR body update recorded" || no "PR update not recorded"
+tool 'gh pr view 5'; [ "$(seen | grep -c '^PR write')" = 1 ] && ok "PR read not recorded" || no "PR read recorded"
+git switch -q -c feat; tool 'git switch -c feat'; seen | grep -q '^branch changed to feat' && ok "branch switch recorded" || no "branch switch not recorded"
+[ "$(grep -E '"(updated_at|hash)"' .xtack/state.json)" = "$before" ] && ok "observing does not refresh the checkpoint" || no "observing refreshed the checkpoint"
+$ST check >/dev/null; [ $? -eq 1 ] && ok "checkpoint still stale after observing" || no "stale lost"
+$ST show | grep -q 'Observed after the checkpoint.*second change' && ok "show prints what was observed" || no "show hides observations"
+echo '{"task_id":"a","pending_decision":{"type":"t","offered":[],"question":"Q?","awaiting":"operator"}}' | $ST save >/dev/null
+[ -z "$(seen)" ] && ok "a save clears the observed facts" || no "observations survive a save"
+out=$(prompt '/compact'; prompt 'pode sim'); [ -z "$out" ] && ok "prompt hook adds no context" || no "prompt hook printed: $out"
+seen | grep -q 'pode sim' && ok "reply to a pending question recorded" || no "reply not recorded"
+seen | grep -q compact && no "slash command recorded as a reply" || ok "slash command not recorded"
+echo '{"task_id":"a","stage":"sent"}' | $ST save >/dev/null; seen | grep -q 'pode sim' && ok "reply kept while the question is still pending" || no "reply lost by an unrelated save"
+echo '{"task_id":"a","pending_decision":null,"decisions":["sim"]}' | $ST save >/dev/null; [ -z "$(seen)" ] && ok "reply cleared once the decision is saved" || no "reply survives the answer"
+prompt 'outra coisa'; [ -z "$(seen)" ] && ok "prompt without a pending question not recorded" || no "prompt recorded"
+
 exit $fail

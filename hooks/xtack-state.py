@@ -1,4 +1,4 @@
-"""Hook for the /xtack run state: SessionStart, SessionEnd, PreCompact.
+"""Hook for the /xtack run state: SessionStart, SessionEnd, PreCompact, and the three recorders.
 
 Registered by the user in settings.json (README, Hooks). Outside a repository with
 `.xtack/state.json` it does nothing, except one warning after /clear.
@@ -8,6 +8,8 @@ Registered by the user in settings.json (README, Hooks). Outside a repository wi
                 (https://code.claude.com/docs/en/hooks).
   PreCompact:   a manual /compact is blocked while the checkpoint is stale. An automatic
                 one is never blocked. The resume text goes to the compaction summary.
+  PostToolUse, PostToolUseFailure (Bash), UserPromptSubmit: record commits, pushes, branch
+                switches, PR write commands, and the reply to a pending question in `observed`.
 """
 import json
 import os
@@ -46,6 +48,10 @@ def main() -> None:
             msg = "/xtack ran in the cleared session and no checkpoint exists"
         if msg:
             subprocess.run([sys.executable, "-I", str(STATE), "warn", "--root", top], input=msg + f". The cleared session is at {ev.get('transcript_path', 'unknown')} (resume it with /resume).", text=True, timeout=10)
+    elif name in ("PostToolUse", "PostToolUseFailure", "UserPromptSubmit") and state_file.exists():
+        # Silent: stdout of UserPromptSubmit would be added to the context.
+        seen = {"prompt": ev.get("prompt", "")} if name == "UserPromptSubmit" else {"command": (ev.get("tool_input") or {}).get("command", "")}
+        subprocess.run([sys.executable, "-I", str(STATE), "observe", "--root", top], input=json.dumps(seen), capture_output=True, text=True, timeout=10)
     elif name == "SessionStart":
         parts = []
         if warn.exists():

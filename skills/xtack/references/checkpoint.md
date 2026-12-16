@@ -13,7 +13,7 @@ Write the checkpoint at each of these, without being asked:
 1. The plan stop (stop 1) is ready: save the plan to `.xtack/artifacts/<task-id>/plan.md`, then `stage: plan-stop`.
 2. Before you offer **interrogate**, **blast-radius**, **architect**, **arena**, **pre-mortem**, or any manual skill before the implementation: save `pending_decision` with the exact question you are about to ask and `awaiting: operator`. Save first, then ask.
 3. When the operator answers: append the answer to `decisions` and set `pending_decision` to null.
-4. The implementation is done (before stop 2): `stage: send-stop`.
+4. The implementation is done (before stop 2): `stage: send-stop`, also when there is nothing to send or the stops are lifted. The script refuses `implementing` -> `done`.
 5. The send is done, and when the PR is open (stop 2 passed): `stage: sent`, then `done` at the end.
 6. Before you suggest, or the operator announces, a /clear or /compact: run `state.py check`. If it exits 1, save first. A /clear is safe only after the checkpoint is on disk.
 7. Right before a pause, and when the context is running out.
@@ -51,10 +51,11 @@ Survives: `.xtack/state.json`, `.xtack/artifacts/`, the commits, and the transcr
 
 ## The hooks
 
-Without hooks, the triggers above rest on the model following them. With the hooks of `hooks/xtack-state.py` registered (README, Hooks), the harness does three things the model cannot skip:
+Without hooks, the triggers above rest on the model following them. With the hooks of `hooks/xtack-state.py` registered (README, Hooks), the harness does these things the model cannot skip:
 
 - `SessionStart` (startup, resume, clear, compact) puts the `show` text in the new context.
 - `PreCompact` blocks a manual /compact while `check` says the checkpoint is stale. It never blocks the automatic one, and it hands the `show` text to the compaction summary.
+- `PostToolUse` and `PostToolUseFailure` on Bash, and `UserPromptSubmit`, write `observed`: new commits, pushes, branch switches, PR write commands, and the reply to a pending question. They do not save: the checkpoint stays stale until you save what those facts mean. A save clears them, except a reply to a question that is still pending.
 - `SessionEnd` on /clear cannot block it. It leaves a warning when the checkpoint was stale or when /xtack ran and saved nothing, and the next session shows it with the path of the cleared transcript.
 
 A /clear typed by the operator is never blocked. Trigger 2 is what makes it safe: the question is on disk before it is asked.

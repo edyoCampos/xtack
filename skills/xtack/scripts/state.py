@@ -6,6 +6,7 @@
   state.py check [--root DIR]               exit 1 when the active task is stale
   state.py pause [--root DIR]               move the active task to `paused`
   state.py resume TASK_ID [--root DIR]      swap a paused task back to active
+  state.py observe [--root DIR] < ev   record what a hook saw, without refreshing the checkpoint
   state.py warn [--root DIR] < text         leave a one-time warning for the next SessionStart
 
 The file survives /clear, /compact, a new session, and a reboot, because it lives in
@@ -22,6 +23,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -38,10 +40,13 @@ APPEND = {"decisions", "skills_run"}
 # first, so it survives, and what the cut drops is in .xtack/state.json.
 SHOW_LIMIT = 1900
 RECENT_DECISIONS = 5
+RECENT_OBSERVED = 4
 KEYS = {
     "task_id", "playbook", "stage", "plan", "pending_decision", "decisions", "assumptions",
     "skills_run", "files_changed", "next_steps", "scratch", "notes",
 }
+MAX_OBSERVED = 10
+PR_WRITE = re.compile(r"\bgh\s+pr\s+(create|edit|ready|comment|review)\b|\bgh\s+api\b(?=[^;&|]*\bpulls\b)(?=[^;&|]*\s(-X\s*|--method[= ])(PATCH|POST)\b)")
 PENDING_KEYS = {"type", "offered", "question", "awaiting"}
 
 
@@ -82,6 +87,7 @@ def disk(root: Path) -> dict:
     ahead = git(root, "rev-list", "--count", f"{base}..HEAD") if base else ""
     return {
         "head": git(root, "rev-parse", "--short", "HEAD"),
+        "upstream": git(root, "rev-parse", "--short", "@{upstream}"),
         "ahead": int(ahead) if ahead.isdigit() else None,
         "dirty": len([l for l in status.splitlines() if l]),
         "hash": fingerprint(root, status),
@@ -223,8 +229,13 @@ def save_locked(root: Path, patch: dict) -> None:
         if "playbook" not in patch or "stage" not in patch:
             raise SystemExit("a new task needs task_id, playbook, and stage")
         task = {"task_id": wanted, "decisions": [], "skills_run": [], "assumptions": [], "next_steps": [], "pending_decision": None}
+    if patch.get("stage") == "done" and task.get("stage") == "implementing":
+        raise SystemExit("implementing cannot go straight to done: save stage send-stop first and show the operator the result, also when there is nothing to send")
+    asked = task.get("pending_decision")
     for k, v in patch.items():
         task[k] = task.get(k, []) + v if k in APPEND else v
+    # The checkpoint supersedes what the hooks observed. A reply stays while its question is still pending.
+    task["observed"] = [o for o in task.get("observed", []) if o["kind"] == "reply" and asked and task.get("pending_decision") == asked]
     task["branch"] = git(root, "branch", "--show-current")
     task["disk"] = disk(root)
     if "files_changed" not in patch:
@@ -280,6 +291,8 @@ def cmd_show(root: Path) -> None:
             out.append("MISMATCH: the stage says no code was changed, and the disk shows changes. Ask the operator which is true.")
         for s in task.get("skills_run", []):
             out.append(f"Already run, do not rerun: {s.get('skill')} ({s.get('at', '')}): {s.get('summary', '')} -> {s.get('findings', 'no file')}")
+        for o in task.get("observed", [])[-RECENT_OBSERVED:]:
+            out.append(f"Observed after the checkpoint (hook): {o['what']}")
         decisions = task.get("decisions", [])
         if len(decisions) > RECENT_DECISIONS:
             out.append(f"({len(decisions) - RECENT_DECISIONS} earlier decisions are in .xtack/state.json)")
@@ -306,6 +319,49 @@ def cmd_check(root: Path) -> None:
     if why:
         print(why)
         sys.exit(1)
+
+
+def cmd_observe(root: Path) -> None:
+    """Record facts a hook can see: {"command": ...} after a tool call, or {"prompt": ...}.
+
+    Only `observed` changes. `disk` and `updated_at` stay, so the checkpoint still reads as
+    stale: a fact is not a decision, and only the model's save records what it means.
+    """
+    ev = json.load(sys.stdin)
+    if not state_path(root).exists():
+        return
+    with locked(root):
+        state = load(root)
+        task = state.get("active")
+        if not task or task.get("stage") == "done":
+            return
+        seen = task.get("observed", [])
+
+        def last(kind: str, default: str) -> str:
+            return next((o["value"] for o in reversed(seen) if o["kind"] == kind), default)
+
+        new: list[tuple[str, str, str]] = []
+        if "prompt" in ev:
+            text = " ".join(ev["prompt"].split())
+            if task.get("pending_decision") and text and not text.startswith(("/", "<")):
+                new.append(("reply", text[:200], f"prompt while the question was pending: {text[:200]}"))
+        else:
+            d = task.get("disk", {})
+            head = git(root, "rev-parse", "--short", "HEAD")
+            branch = git(root, "branch", "--show-current")
+            upstream = git(root, "rev-parse", "--short", "@{upstream}")
+            if branch != last("branch", task.get("branch", branch)):
+                new.append(("branch", branch, f"branch changed to {branch or 'a detached HEAD'}"))
+            if head != last("commit", d.get("head", head)):
+                new.append(("commit", head, f"commit {head} {git(root, 'log', '-1', '--format=%s')[:80]}"))
+            if upstream and upstream == head and upstream != last("push", d.get("upstream", upstream)):
+                new.append(("push", upstream, f"pushed {git(root, 'rev-parse', '--abbrev-ref', '@{upstream}')} at {upstream}"))
+            cmd = ev.get("command", "")
+            if PR_WRITE.search(cmd):
+                new.append(("pr", "", f"PR write command ran: {' '.join(cmd.split())[:100]}"))
+        if new:
+            task["observed"] = (seen + [{"kind": k, "value": v, "what": w, "at": now()} for k, v, w in new])[-MAX_OBSERVED:]
+            write(root, state)
 
 
 def cmd_warn(root: Path) -> None:
@@ -349,12 +405,12 @@ def resume_locked(root: Path, task_id: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["save", "show", "check", "pause", "resume", "warn"])
+    ap.add_argument("cmd", choices=["save", "show", "check", "pause", "resume", "warn", "observe"])
     ap.add_argument("task_id", nargs="?")
     ap.add_argument("--root")
     a = ap.parse_args()
     root = find_root(a.root)
-    {"save": cmd_save, "show": cmd_show, "check": cmd_check, "pause": cmd_pause, "warn": cmd_warn}.get(a.cmd, lambda r: cmd_resume(r, a.task_id or ""))(root)
+    {"save": cmd_save, "show": cmd_show, "check": cmd_check, "pause": cmd_pause, "warn": cmd_warn, "observe": cmd_observe}.get(a.cmd, lambda r: cmd_resume(r, a.task_id or ""))(root)
 
 
 if __name__ == "__main__":
