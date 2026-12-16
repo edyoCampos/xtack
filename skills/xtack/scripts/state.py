@@ -31,8 +31,11 @@ from pathlib import Path
 STAGES = ["framing", "planning", "plan-stop", "implementing", "send-stop", "sent", "done"]
 EARLY = {"framing", "planning", "plan-stop"}
 APPEND = {"decisions", "skills_run"}
-# SessionStart stdout over 10,000 characters goes to a file and the context gets a 2,000-character
-# preview (https://code.claude.com/docs/en/hooks), so `show` stays under it and prints the pending question first.
+# A hook's stdout over the limit goes to a file and SessionStart context gets only a 2,000-character
+# preview, with no request to the model to read the file (https://code.claude.com/docs/en/hooks).
+# `show` stays under that preview and prints the pending question first. PreCompact would accept
+# up to 10,000, but it keeps the same 1,900: one limit, one code path. The pending question is
+# first, so it survives, and what the cut drops is in .xtack/state.json.
 SHOW_LIMIT = 1900
 RECENT_DECISIONS = 5
 KEYS = {
