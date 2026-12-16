@@ -6,6 +6,7 @@
   state.py check [--root DIR]               exit 1 when the active task is stale
   state.py pause [--root DIR]               move the active task to `paused`
   state.py resume TASK_ID [--root DIR]      swap a paused task back to active
+  state.py warn [--root DIR] < text         leave a one-time warning for the next SessionStart
 
 The file survives /clear, /compact, a new session, and a reboot, because it lives in
 the project and not in a temp directory. Writes are atomic: temp file in the same
@@ -16,6 +17,8 @@ folder, fsync, rename (the same pattern as a park/snapshot of an agent loop).
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -51,6 +54,21 @@ def base_ref(root: Path) -> str:
     return head or ""
 
 
+def fingerprint(root: Path, status: str) -> str:
+    """HEAD, the status, the content of tracked edits, and the size and mtime of untracked files."""
+    h = hashlib.sha1()
+    h.update(git(root, "rev-parse", "HEAD").encode())
+    h.update(status.encode())
+    h.update(git(root, "diff", "HEAD").encode())
+    for name in git(root, "ls-files", "-o", "--exclude-standard").splitlines():
+        try:
+            st = (root / name).stat()
+            h.update(f"{name}:{st.st_size}:{st.st_mtime_ns}".encode())
+        except OSError:
+            pass
+    return h.hexdigest()[:12]
+
+
 def disk(root: Path) -> dict:
     status = git(root, "status", "--porcelain")
     base = base_ref(root)
@@ -59,7 +77,7 @@ def disk(root: Path) -> dict:
         "head": git(root, "rev-parse", "--short", "HEAD"),
         "ahead": int(ahead) if ahead.isdigit() else None,
         "dirty": len([l for l in status.splitlines() if l]),
-        "hash": hashlib.sha1((git(root, "rev-parse", "HEAD") + "\n" + status).encode()).hexdigest()[:12],
+        "hash": fingerprint(root, status),
     }
 
 
@@ -79,10 +97,20 @@ def state_path(root: Path) -> Path:
     return root / ".xtack" / "state.json"
 
 
+class Corrupt(Exception):
+    pass
+
+
 def load(root: Path) -> dict:
     p = state_path(root)
     if p.exists():
-        return json.loads(p.read_text())
+        try:
+            data = json.loads(p.read_text())
+            if not isinstance(data, dict) or "active" not in data or "paused" not in data:
+                raise ValueError("missing active or paused")
+            return data
+        except ValueError as e:
+            raise Corrupt(f"{p} is corrupt ({e})") from e
     return {"version": 1, "active": None, "paused": []}
 
 
@@ -95,6 +123,16 @@ def exclude_from_git(root: Path) -> None:
     text = path.read_text() if path.exists() else ""
     if ".xtack/" not in text.splitlines():
         path.write_text(text + ("" if text.endswith("\n") or not text else "\n") + ".xtack/\n")
+
+
+@contextlib.contextmanager
+def locked(root: Path):
+    """One writer at a time per checkout: read, change, and write happen under this lock."""
+    d = root / ".xtack"
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d / ".lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def write(root: Path, state: dict) -> None:
@@ -121,6 +159,8 @@ def write(root: Path, state: dict) -> None:
 
 
 def validate(patch: dict) -> None:
+    if not isinstance(patch.get("task_id"), str) or not patch["task_id"]:
+        raise SystemExit("every save names its task_id, so a save never lands on another session's task")
     bad = set(patch) - KEYS
     if bad:
         raise SystemExit(f"unknown keys: {sorted(bad)}; allowed: {sorted(KEYS)}")
@@ -133,22 +173,47 @@ def validate(patch: dict) -> None:
     for k in APPEND:
         if k in patch and not isinstance(patch[k], list):
             raise SystemExit(f"{k} must be a list of entries to append")
+    pd = patch.get("pending_decision")
+    if pd and not (isinstance(pd["offered"], list) and all(isinstance(x, str) for x in pd["offered"]) and all(isinstance(pd[k], str) for k in ("type", "question", "awaiting"))):
+        raise SystemExit("pending_decision: type, question, awaiting are strings and offered is a list of strings")
+    for s in patch.get("skills_run", []):
+        if not (isinstance(s, dict) and isinstance(s.get("skill"), str)):
+            raise SystemExit("skills_run entries are objects with a skill name, a summary, and a findings path")
+    if not all(isinstance(d, str) for d in patch.get("decisions", [])):
+        raise SystemExit("decisions entries are strings")
+    for k in ("assumptions", "next_steps", "files_changed"):
+        if k in patch and not (isinstance(patch[k], list) and all(isinstance(x, str) for x in patch[k])):
+            raise SystemExit(f"{k} is a list of strings")
 
 
 def cmd_save(root: Path) -> None:
     patch = json.load(sys.stdin)
     validate(patch)
-    state = load(root)
+    with locked(root):
+        save_locked(root, patch)
+
+
+def save_locked(root: Path, patch: dict) -> None:
+    exclude_from_git(root)
+    try:
+        state = load(root)
+    except Corrupt as e:
+        aside = state_path(root).with_name(f"state.json.corrupt-{now()}")
+        state_path(root).rename(aside)
+        print(f"WARNING: {e}; moved aside to {aside}", file=sys.stderr)
+        state = load(root)
     task = state["active"]
     wanted = patch.get("task_id")
-    if wanted and task and task["task_id"] != wanted:
+    if task and task["task_id"] != wanted:
         task["updated_at"] = now()
-        state["paused"] = [t for t in state["paused"] if t["task_id"] != task["task_id"]] + [task]
+        state["paused"].append(task)
+        task = None
+    if task is None:
         task = next((t for t in state["paused"] if t["task_id"] == wanted), None)
         state["paused"] = [t for t in state["paused"] if t["task_id"] != wanted]
     if task is None:
-        if not wanted or "playbook" not in patch:
-            raise SystemExit("a new task needs task_id and playbook")
+        if "playbook" not in patch or "stage" not in patch:
+            raise SystemExit("a new task needs task_id, playbook, and stage")
         task = {"task_id": wanted, "decisions": [], "skills_run": [], "assumptions": [], "next_steps": [], "pending_decision": None}
     for k, v in patch.items():
         task[k] = task.get(k, []) + v if k in APPEND else v
@@ -178,7 +243,11 @@ def stale(root: Path, state: dict) -> str:
 def cmd_show(root: Path) -> None:
     if not state_path(root).exists():
         return
-    state = load(root)
+    try:
+        state = load(root)
+    except Corrupt as e:
+        print(f"WARNING: {e}. The pending decision and the run state are not readable. Read the cleared session with /resume, then save a new checkpoint.")
+        return
     out = []
     task = state.get("active")
     if task and task.get("stage") != "done":
@@ -212,13 +281,30 @@ def cmd_show(root: Path) -> None:
 
 
 def cmd_check(root: Path) -> None:
-    why = stale(root, load(root))
+    try:
+        why = stale(root, load(root))
+    except Corrupt as e:
+        print(f"{e}; save a new checkpoint")
+        sys.exit(2)
     if why:
         print(why)
         sys.exit(1)
 
 
+def cmd_warn(root: Path) -> None:
+    """Write `.xtack/warn` (read once by the SessionStart hook), with `.xtack/` kept out of git."""
+    exclude_from_git(root)
+    w = root / ".xtack" / "warn"
+    w.parent.mkdir(parents=True, exist_ok=True)
+    w.write_text(sys.stdin.read().strip() + "\n")
+
+
 def cmd_pause(root: Path) -> None:
+    with locked(root):
+        pause_locked(root)
+
+
+def pause_locked(root: Path) -> None:
     state = load(root)
     if state["active"]:
         state["paused"].append(state["active"])
@@ -227,6 +313,11 @@ def cmd_pause(root: Path) -> None:
 
 
 def cmd_resume(root: Path, task_id: str) -> None:
+    with locked(root):
+        resume_locked(root, task_id)
+
+
+def resume_locked(root: Path, task_id: str) -> None:
     state = load(root)
     hit = [t for t in state["paused"] if t["task_id"] == task_id]
     if not hit:
@@ -240,12 +331,12 @@ def cmd_resume(root: Path, task_id: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["save", "show", "check", "pause", "resume"])
+    ap.add_argument("cmd", choices=["save", "show", "check", "pause", "resume", "warn"])
     ap.add_argument("task_id", nargs="?")
     ap.add_argument("--root")
     a = ap.parse_args()
     root = find_root(a.root)
-    {"save": cmd_save, "show": cmd_show, "check": cmd_check, "pause": cmd_pause}.get(a.cmd, lambda r: cmd_resume(r, a.task_id or ""))(root)
+    {"save": cmd_save, "show": cmd_show, "check": cmd_check, "pause": cmd_pause, "warn": cmd_warn}.get(a.cmd, lambda r: cmd_resume(r, a.task_id or ""))(root)
 
 
 if __name__ == "__main__":

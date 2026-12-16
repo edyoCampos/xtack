@@ -21,7 +21,7 @@ Write the checkpoint at each of these, without being asked:
 
 ## Writing
 
-Pipe a JSON patch to `python3 ${CLAUDE_SKILL_DIR}/scripts/state.py save`. The script adds the time, the branch, the disk fingerprint, and the changed files. `decisions` and `skills_run` append. Every other key replaces.
+Pipe a JSON patch to `python3 ${CLAUDE_SKILL_DIR}/scripts/state.py save`. Every patch carries the `task_id`, so a save never lands on another session's task. The script adds the time, the branch, the disk fingerprint, and the changed files, and takes a lock, so two sessions in one checkout lose no save. `decisions` and `skills_run` append. Every other key replaces.
 
 ```json
 {"task_id": "feat-login", "playbook": "feature", "stage": "plan-stop",
@@ -42,6 +42,8 @@ On `/xtack` in a repository with `.xtack/state.json`, and on "resume" or "contin
 - Without one: name the stage and the first next step, and continue from it. Do not rerun the work in `skills_run`.
 - The stage comes from the disk as much as from the field. `show` prints STALE or MISMATCH when the branch or tree moved after the last save. Then read `git log` and `git status`, and ask the operator which is true before you act.
 - A paused task is listed. Resume it only when the operator picks it.
+
+A /clear after a finished task (`stage: done`) gets no warning from the SessionEnd hook when a later /xtack run saved nothing, because a finished task is a valid checkpoint.
 
 ## What survives
 

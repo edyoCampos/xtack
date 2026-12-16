@@ -41,12 +41,11 @@ def main() -> None:
         msg = ""
         if state_file.exists():
             r = run(top, "check")
-            msg = r.stdout.strip() and "the last checkpoint was stale at /clear: " + r.stdout.strip()
+            msg = r.returncode != 0 and "the last checkpoint was stale or unreadable at /clear: " + (r.stdout.strip() or "state.py failed")
         elif used_xtack(ev.get("transcript_path", "")):
             msg = "/xtack ran in the cleared session and no checkpoint exists"
         if msg:
-            warn.parent.mkdir(parents=True, exist_ok=True)
-            warn.write_text(msg + f". The cleared session is at {ev.get('transcript_path', 'unknown')} (resume it with /resume).\n")
+            subprocess.run([sys.executable, "-I", str(STATE), "warn", "--root", top], input=msg + f". The cleared session is at {ev.get('transcript_path', 'unknown')} (resume it with /resume).", text=True, timeout=10)
     elif name == "SessionStart":
         parts = []
         if warn.exists():
@@ -59,8 +58,8 @@ def main() -> None:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
     elif name == "PreCompact" and state_file.exists():
         stale = run(top, "check")
-        if ev.get("trigger") == "manual" and stale.returncode == 1:
-            print("Checkpoint is stale: " + stale.stdout.strip() + ". Save it with state.py save, then run /compact again.", file=sys.stderr)
+        if ev.get("trigger") == "manual" and stale.returncode in (1, 2):
+            print("Checkpoint problem: " + (stale.stdout.strip() or stale.stderr.strip()[-200:]) + ". Save it with state.py save, then run /compact again.", file=sys.stderr)
             sys.exit(2)
         print(run(top, "show").stdout.strip())
 

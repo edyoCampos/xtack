@@ -11,10 +11,10 @@ cat >"$W/bin/docker" <<'STUB'
 echo "docker $*" >>"$STUBLOG"
 case "$*" in
   "compose -f "*" config "*) echo '{"name":"pgproj"}' ;;
-  "compose -f "*" down "*) touch "$STUBLOG.down" ;;
+  "compose -f "*" down "*) touch "$STUBLOG.down"; case "$*" in *--volumes*) touch "$STUBLOG.vol" ;; esac ;;
   "ps -a --filter "*" -q") [ -e "$STUBLOG.down" ] || echo abc123 ;;
   "ps -a "*) [ -e "$STUBLOG.down" ] || printf 'pgproj-db-1\tUp\n' ;;
-  "volume ls "*) [ -e "$STUBLOG.down" ] || echo pgproj_data ;;
+  "volume ls "*) [ -e "$STUBLOG.vol" ] || echo pgproj_data ;;
 esac
 STUB
 printf '#!/usr/bin/env bash\necho "supabase $*" >>"$STUBLOG"\n' >"$W/bin/supabase"
@@ -40,11 +40,23 @@ out=$(python3 "$here/cleanup.py" report); echo "$out" | grep -q 'package.json' &
 echo "$out" | grep -q 'compose docker-compose.yml' && ok "A: compose found" || no "A: compose"
 pid=$(head -1 "$W/pids")
 echo "$out" | grep -q "^  $pid	node" && ok "A: project node process listed" || no "A: process listed"
-python3 "$here/cleanup.py" apply --kill 1 | grep -q 'skip pid 1' && ok "A: foreign pid refused" || no "A: foreign pid"
-python3 "$here/cleanup.py" apply --kill "$pid" >/dev/null; sleep 0.3
+python3 "$here/cleanup.py" apply --kill "$pid" | grep -q 'not in the --started file' && ok "A: unrecorded pid refused" || no "A: unrecorded pid"
+kill -0 "$pid" 2>/dev/null && ok "A: unrecorded pid still alive" || no "A: unrecorded pid killed"
+python3 "$here/cleanup.py" apply --kill 1 --started "$W/pids" | grep -q 'skip pid 1' && ok "A: foreign pid refused" || no "A: foreign pid"
+python3 "$here/cleanup.py" apply --kill "$pid" --started "$W/pids" >/dev/null; sleep 0.3
 kill -0 "$pid" 2>/dev/null && no "A: pid still alive" || ok "A: pid killed"
-python3 "$here/cleanup.py" apply --stop-compose docker-compose.yml | grep -q 'left: 0 containers, 0 volumes' && ok "A: compose down confirmed empty" || no "A: compose down"
-grep -q 'down --volumes --remove-orphans' "$W/calls.log" && ok "A: down used --volumes --remove-orphans" || no "A: flags"
+python3 "$here/cleanup.py" apply --stop-compose docker-compose.yml | grep -q 'left: 0 containers, 1 volumes' && ok "A: compose down keeps the data volume" || no "A: compose default"
+grep -q 'down --volumes' "$W/calls.log" && no "A: default down used --volumes" || ok "A: default down has no --volumes"
+python3 "$here/cleanup.py" apply --stop-compose docker-compose.yml --discard-data | grep -q 'left: 0 containers, 0 volumes' && ok "A: --discard-data drops volumes, confirmed empty" || no "A: discard"
+git worktree add -q "$W/wt-link" -b wt-link-b; cp docker-compose.yml "$W/wt-link/"
+(cd "$W/wt-link" && python3 "$here/cleanup.py" apply --stop-compose docker-compose.yml 2>&1 | grep -q 'linked worktree' && echo ok: "A: compose refused in a linked worktree" || echo FAIL: "A: linked worktree compose")
+(cd "$W/wt-link" && python3 "$here/cleanup.py" report | grep -q "$W/wt-link" && echo FAIL: "A: lists the worktree it is in" || echo ok: "A: current worktree not listed")
+rm "$W/wt-link/docker-compose.yml"; git worktree remove "$W/wt-link"; git branch -d wt-link-b >/dev/null
+OUT=$(mktemp -d /dev/shm/xtack-selftest-out-XXXXXX); git worktree add -q "$OUT/wt" -b outside-b
+python3 "$here/cleanup.py" apply --remove-worktree "/tmp/..$OUT/wt" | grep -q skip && ok "A: '/tmp/..' path outside temp refused" || no "A: dotdot bypass"
+[ -d "$OUT/wt" ] && ok "A: outside worktree still there" || no "A: outside worktree removed"
+TMPDIR= python3 "$here/cleanup.py" apply --remove-worktree "$OUT/wt" | grep -q skip && ok "A: empty TMPDIR does not allow every path" || no "A: empty TMPDIR"
+git worktree remove "$OUT/wt"; git branch -d outside-b >/dev/null; rm -rf "$OUT"
 python3 "$here/cleanup.py" apply --stop-cmd 'rm -rf /' | grep -q skip && ok "A: arbitrary command refused" || no "A: arbitrary cmd"
 res=$(python3 "$here/cleanup.py" apply --remove-worktree "$W/wt-clean" --remove-worktree "$W/wt-dirty" || true)
 [ ! -d "$W/wt-clean" ] && ok "A: clean worktree removed" || no "A: clean worktree"
@@ -63,8 +75,9 @@ mkrepo "$W/appB"; cd "$W/appB"; : >pyproject.toml; mkdir supabase; : >supabase/c
 out=$(python3 "$here/cleanup.py" report)
 echo "$out" | grep -q 'pyproject.toml' && ok "B: python marker found" || no "B: marker"
 echo "$out" | grep -q 'compose' && no "B: compose invented" || ok "B: no compose listed"
-python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop --no-backup' >/dev/null
-grep -q '^supabase stop --no-backup' "$W/calls.log" && ok "B: dedicated stop command ran" || no "B: stop cmd"
+python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop --no-backup' | grep -q 'needs --discard-data' && ok "B: data-discarding stop refused without the flag" || no "B: discard guard"
+python3 "$here/cleanup.py" apply --stop-cmd 'supabase stop' >/dev/null
+grep -qx 'supabase stop' "$W/calls.log" && ok "B: dedicated stop command ran, keeps data" || no "B: stop cmd"
 grep -q '^docker' "$W/calls.log" && no "B: docker touched without compose" || ok "B: docker untouched"
 
 # Stack C: nothing recognizable
