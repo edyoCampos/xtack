@@ -120,4 +120,9 @@ PY
 git commit -q --allow-empty -m third; git push -q; tool 'git push'
 seen | grep -q '^pushed origin/feat' && ok "push recorded on a checkpoint without upstream" || no "push lost on an old checkpoint"
 
+# a branch pushed without -u has no upstream: the push shows in origin/<branch>
+git switch -q -c nou; echo '{"task_id":"a","stage":"sent"}' | $ST save >/dev/null
+git commit -q --allow-empty -m nou; git push -q origin nou 2>/dev/null; tool 'git push origin nou'
+seen | grep -q '^pushed origin/nou' && ok "push recorded on a branch with no upstream" || no "push lost without upstream"
+
 exit $fail

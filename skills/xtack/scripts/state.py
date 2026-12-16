@@ -81,13 +81,25 @@ def fingerprint(root: Path, status: str) -> str:
     return h.hexdigest()[:12]
 
 
+def remote_ref(root: Path) -> str:
+    """The branch's upstream, or origin/<branch>: a push without -u sets no upstream."""
+    up = git(root, "rev-parse", "--abbrev-ref", "@{upstream}")
+    branch = git(root, "branch", "--show-current")
+    return up or (f"origin/{branch}" if branch else "")
+
+
+def pushed_sha(root: Path) -> str:
+    ref = remote_ref(root)
+    return git(root, "rev-parse", "--verify", "--short", f"refs/remotes/{ref}") if ref else ""
+
+
 def disk(root: Path) -> dict:
     status = git(root, "status", "--porcelain")
     base = base_ref(root)
     ahead = git(root, "rev-list", "--count", f"{base}..HEAD") if base else ""
     return {
         "head": git(root, "rev-parse", "--short", "HEAD"),
-        "upstream": git(root, "rev-parse", "--short", "@{upstream}"),
+        "upstream": pushed_sha(root),
         "ahead": int(ahead) if ahead.isdigit() else None,
         "dirty": len([l for l in status.splitlines() if l]),
         "hash": fingerprint(root, status),
@@ -349,13 +361,13 @@ def cmd_observe(root: Path) -> None:
             d = task.get("disk", {})
             head = git(root, "rev-parse", "--short", "HEAD")
             branch = git(root, "branch", "--show-current")
-            upstream = git(root, "rev-parse", "--short", "@{upstream}")
+            upstream = pushed_sha(root)
             if branch != last("branch", task.get("branch", branch)):
                 new.append(("branch", branch, f"branch changed to {branch or 'a detached HEAD'}"))
             if head != last("commit", d.get("head", head)):
                 new.append(("commit", head, f"commit {head} {git(root, 'log', '-1', '--format=%s')[:80]}"))
             if upstream and upstream == head and upstream != last("push", d.get("upstream", "")):
-                new.append(("push", upstream, f"pushed {git(root, 'rev-parse', '--abbrev-ref', '@{upstream}')} at {upstream}"))
+                new.append(("push", upstream, f"pushed {remote_ref(root)} at {upstream}"))
             cmd = ev.get("command", "")
             if PR_WRITE.search(cmd):
                 new.append(("pr", "", f"PR write command ran: {' '.join(cmd.split())[:100]}"))
