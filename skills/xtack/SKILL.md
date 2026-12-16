@@ -14,7 +14,7 @@ Files for this mode live under `${CLAUDE_SKILL_DIR}`. Other xtack skills live be
 1. Load the **xtack-principles** skill. It indexes the principles every decision below rests on.
 2. Read the project's instruction files that apply: `CLAUDE.md` and `AGENTS.md` at the repo root and in each folder the task touches. Their layer and placement rules decide where new code goes, ahead of your own taste.
 3. Restate the user's goal and the smallest change that meets it. Open each agent brief, the PR's opening paragraph, and the final report with the goal.
-   If the ask leaves a rule, a limit, or an edge case open, run **ambiguity-gate** before the diagnosis. Its questions may be asked before stop 1. When the stops are lifted, run it anyway and follow its unattended path. With no stop 1, its table goes in the reply.
+   If the ask leaves a rule, a limit, or an edge case open, read `${CLAUDE_SKILL_DIR}/../ambiguity-gate/SKILL.md` and follow it before the diagnosis. Do this also when the stops are lifted or no one will answer: the gate then reports the gap as open and never builds on a guess. Its questions may be asked before stop 1. With no stop 1, its table goes in the reply.
 4. Match the task to a playbook (see Playbooks) and copy its steps into the session's task list. If the session has no task-list tool, keep the checklist in your reply and update it at each phase.
 
 ## Non-negotiables
