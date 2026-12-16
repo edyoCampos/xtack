@@ -61,4 +61,16 @@ PY
 o=$(printf '{"hook_event_name":"SessionStart","source":"clear","cwd":"%s"}' "$L" | $H | python3 -c 'import json,sys;print(json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"])')
 [ "${#o}" -le 2000 ] && ok "SessionStart text with 60 long decisions is at most 2000 chars" || no "SessionStart text is ${#o} chars"
 echo "$o" | grep -qF 'PERGUNTA-EXATA-LONGA?' && ok "pending question survives a long decisions list" || no "pending question lost"
+# same commit, same tree, another branch: the checkpoint is stale and show names the current branch
+B=$(mktemp -d "$W/b-XXXX"); git init -q -b main "$B"
+(cd "$B" && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m i && echo '{"task_id":"br","playbook":"feature","stage":"plan-stop"}' | $ST save >/dev/null && git switch -q -c other)
+o=$($ST show --root "$B")
+echo "$o" | grep -q 'Disk: branch other,' && ok "show names the current branch" || no "show prints the saved branch"
+echo "$o" | grep -q 'STALE:.*saved on main' && ok "a branch switch is stale" || no "branch switch not stale"
+
+# skills_run without the findings key is refused: show would print "no file" and a resume would lose it
+for bad in '{"skill":"interrogate","summary":"s","path":"a.md"}' '{"skill":"interrogate","findings":"a.md"}'; do
+  echo "{\"task_id\":\"br\",\"skills_run\":[$bad]}" | $ST save --root "$B" >/dev/null 2>&1 && no "accepted $bad" || ok "refused $bad"
+done
+
 exit $fail

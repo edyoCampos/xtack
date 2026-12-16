@@ -184,8 +184,8 @@ def validate(patch: dict) -> None:
     if pd and not (isinstance(pd["offered"], list) and all(isinstance(x, str) for x in pd["offered"]) and all(isinstance(pd[k], str) for k in ("type", "question", "awaiting"))):
         raise SystemExit("pending_decision: type, question, awaiting are strings and offered is a list of strings")
     for s in patch.get("skills_run", []):
-        if not (isinstance(s, dict) and isinstance(s.get("skill"), str)):
-            raise SystemExit("skills_run entries are objects with a skill name, a summary, and a findings path")
+        if not (isinstance(s, dict) and all(isinstance(s.get(k), str) and s[k] for k in ("skill", "summary", "findings"))):
+            raise SystemExit("skills_run entries are objects with the string keys skill, summary, and findings (the path of the findings file)")
     if not all(isinstance(d, str) for d in patch.get("decisions", [])):
         raise SystemExit("decisions entries are strings")
     for k in ("assumptions", "next_steps", "files_changed"):
@@ -243,6 +243,9 @@ def stale(root: Path, state: dict) -> str:
     task = state.get("active")
     if not task or task.get("stage") == "done":
         return ""
+    saved, now = task.get("branch"), git(root, "branch", "--show-current")
+    if saved is not None and saved != now:
+        return f"the branch changed after the last checkpoint (saved on {saved or 'a detached HEAD'}, now on {now or 'a detached HEAD'})"
     if disk(root)["hash"] != task.get("disk", {}).get("hash"):
         return "the branch or the working tree changed after the last checkpoint"
     return ""
@@ -269,7 +272,7 @@ def cmd_show(root: Path) -> None:
             out.append("Resume rule: ask this question again, in these words, and wait. Do not replan and do not start the implementation.")
         if plan:
             out.append(f"Plan: {plan} ({'on disk' if (root / plan).exists() or Path(plan).exists() else 'MISSING'}).")
-        out.append(f"Disk: branch {task.get('branch') or '?'}, HEAD {now_d['head']} (saved {d.get('head')}), {now_d['dirty']} dirty, {'?' if now_d['ahead'] is None else now_d['ahead']} ahead of base.")
+        out.append(f"Disk: branch {git(root, 'branch', '--show-current') or '?'}, HEAD {now_d['head']} (saved {d.get('head')}), {now_d['dirty']} dirty, {'?' if now_d['ahead'] is None else now_d['ahead']} ahead of base.")
         why = stale(root, state)
         if why:
             out.append(f"STALE: {why}. Work after the checkpoint is not recorded; read git log and git status before you trust the stage.")

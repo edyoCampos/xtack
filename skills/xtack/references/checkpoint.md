@@ -17,7 +17,7 @@ Write the checkpoint at each of these, without being asked:
 5. The send is done, and when the PR is open (stop 2 passed): `stage: sent`, then `done` at the end.
 6. Before you suggest, or the operator announces, a /clear or /compact: run `state.py check`. If it exits 1, save first. A /clear is safe only after the checkpoint is on disk.
 7. Right before a pause, and when the context is running out.
-8. After a manual skill that produced findings: write the findings to `.xtack/artifacts/<task-id>/<skill>.md`, then append `skills_run` with the skill, a one-line summary, and that path. Never rerun a skill listed there. Read its file.
+8. After a manual skill that produced findings: write the findings to `.xtack/artifacts/<task-id>/<skill>.md`, then append `{"skill": "<name>", "summary": "<one line>", "findings": "<that path>"}` to `skills_run`. The script refuses an entry without those three keys. Never rerun a skill listed there. Read its file.
 
 ## Writing
 
