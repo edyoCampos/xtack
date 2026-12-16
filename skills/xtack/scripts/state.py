@@ -23,7 +23,6 @@ import fcntl
 import hashlib
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -46,7 +45,6 @@ KEYS = {
     "skills_run", "files_changed", "next_steps", "scratch", "notes",
 }
 MAX_OBSERVED = 10
-PR_WRITE = re.compile(r"\bgh\s+pr\s+(create|edit|ready|comment|review)\b|\bgh\s+api\b(?=[^;&|]*\bpulls\b)(?=[^;&|]*\s(-X\s*|--method[= ])(PATCH|POST)\b)")
 PENDING_KEYS = {"type", "offered", "question", "awaiting"}
 
 
@@ -334,7 +332,7 @@ def cmd_check(root: Path) -> None:
 
 
 def cmd_observe(root: Path) -> None:
-    """Record facts a hook can see: {"command": ...} after a tool call, or {"prompt": ...}.
+    """Record facts a hook can see: {"pr_command": ...} after a tool call, or {"prompt": ...}.
 
     Only `observed` changes. `disk` and `updated_at` stay, so the checkpoint still reads as
     stale: a fact is not a decision, and only the model's save records what it means.
@@ -368,8 +366,8 @@ def cmd_observe(root: Path) -> None:
                 new.append(("commit", head, f"commit {head} {git(root, 'log', '-1', '--format=%s')[:80]}"))
             if upstream and upstream == head and upstream != last("push", d.get("upstream", "")):
                 new.append(("push", upstream, f"pushed {remote_ref(root)} at {upstream}"))
-            cmd = ev.get("command", "")
-            if PR_WRITE.search(cmd):
+            cmd = ev.get("pr_command", "")  # set by the hook only for a real `gh` write
+            if cmd:
                 new.append(("pr", "", f"PR write command ran: {' '.join(cmd.split())[:100]}"))
         if new:
             task["observed"] = (seen + [{"kind": k, "value": v, "what": w, "at": now()} for k, v, w in new])[-MAX_OBSERVED:]

@@ -125,4 +125,31 @@ git switch -q -c nou; echo '{"task_id":"a","stage":"sent"}' | $ST save >/dev/nul
 git commit -q --allow-empty -m nou; git push -q origin nou 2>/dev/null; tool 'git push origin nou'
 seen | grep -q '^pushed origin/nou' && ok "push recorded on a branch with no upstream" || no "push lost without upstream"
 
+# only a real invocation is a PR write: a mention in quotes, a grep pattern, a comment, or a heredoc is not
+cd "$A"
+H="$H" A="$A" python3 - <<'PY' || fail=1
+import json, os, subprocess, sys
+a, hook = os.environ["A"], os.environ["H"].split()
+def recorded(cmd):
+    p = a + "/.xtack/state.json"
+    s = json.load(open(p)); s["active"]["observed"] = []; json.dump(s, open(p, "w"))
+    subprocess.run(hook, input=json.dumps({"hook_event_name": "PostToolUse", "cwd": a, "tool_name": "Bash", "tool_input": {"command": cmd}}), text=True, check=True)
+    return [o["kind"] for o in json.load(open(p))["active"]["observed"] if o["kind"] == "pr"]
+mention = ['echo "run gh pr edit 5"', "echo gh pr edit", "grep -rn 'gh pr edit' .", "ls # gh pr edit 5",
+           "# x; gh pr edit 5\nls", "cat <<'EOF'\ngh pr edit 5\nEOF", "git commit -m 'gh pr create && gh api -X PATCH repos/o/r/pulls/5'",
+           "gh pr view 5", "gh api repos/o/r/pulls/5", "gh api -X GET repos/o/r/pulls -f state=open",
+           "gh api -X PATCH repos/o/r/issues/5 -f body=pulls/5", "printf 'git push; git commit'"]
+real = ["gh pr edit 5 --body x", "gh pr create --fill", "cd /x && gh pr comment 5 -b ok", "ls # note\ngh pr edit 5",
+        "GH_TOKEN=x gh pr ready 5", "if true; then gh pr edit 5; fi", "timeout 60 gh pr edit 5", "gh -R o/r pr edit 5",
+        "gh api -X PATCH 'repos/{owner}/{repo}/pulls/5' -F body=@b.md", "gh api repos/o/r/pulls/5 --method=PUT",
+        "gh api -XPOST repos/o/r/pulls", "gh api repos/o/r/pulls -f title=t"]
+bad = [f"mention recorded: {c!r}" for c in mention if recorded(c)] + [f"invocation missed: {c!r}" for c in real if not recorded(c)]
+print("\n".join("FAIL: " + b for b in bad) or f"ok: {len(mention)} mentions ignored, {len(real)} invocations recorded")
+sys.exit(bool(bad))
+PY
+# the git guard reads the same commands: a trailing comment must not hide the next line
+guard() { python3 -c 'import json,sys;print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}))' "$1" | python3 -I "$here/../../../hooks/no-history-rewrite.py" >/dev/null 2>&1; }
+guard $'ls # note\ngit push --force'; [ $? -eq 2 ] && ok "force push after a comment line is blocked" || no "force push after a comment passes"
+guard $'echo "a # b" # git push --force\nls'; [ $? -eq 0 ] && ok "force push inside a comment passes" || no "comment blocked"
+
 exit $fail
